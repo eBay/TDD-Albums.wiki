@@ -19,9 +19,13 @@ We'll be working with these a lot. It will save us a little trouble if we create
 All we need for this class are three properties:
 
 ```
+@interface TDD_NetworkResponse: NSObject
+
 @property (nonatomic, strong) NSData *data;
 @property (nonatomic, strong) NSError *error;
 @property (nonatomic, strong) NSURLResponse *response;
+
+@end
 ```
 
 That's all we need for this class. Why did we not have to write any tests? This class contains no business logic of its own. It's purpose is only to wrap three distinct object instances. We will implicitly test this class when we explicitly test the classes that make use of it.
