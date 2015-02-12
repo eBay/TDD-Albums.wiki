@@ -23,3 +23,5 @@ All we need for this class are three properties:
 @property (nonatomic, strong) NSError *error;
 @property (nonatomic, strong) NSURLResponse *response;
 ```
+
+That's all we need for this class. Why did we not have to write any tests? This class contains no business logic of its own. It's purpose is only to wrap three distinct object instances. We will implicitly test this class when we explicitly test the classes that make use of it.
