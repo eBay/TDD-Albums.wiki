@@ -20,6 +20,7 @@ We'll be working with these a lot. It will save us a little trouble if we create
 
 All we need for this class are three properties:
 
+`TDD_NetworkResponse.h`
 ```
 @interface TDD_NetworkResponse: NSObject
 
@@ -36,3 +37,43 @@ Now, we'll create the class that will return NSData if this network response is 
 
 > Creating your first Swift test class will trigger Xcode to offer you a Swift bridging header. This is how your Swift test classes will make use of your Objective-C library classes.
 
+Our new class will only need one public method:
+
+`TDD_NetworkDataHandler.h`
+```
+#import "TDD_NetworkResponse.h"
+
+@interface TDD_NetworkDataHandler: NSObject
+
+@end
+
+@interface TDD_NetworkDataHandler (Data)
+
++ (NSData *)dataWithResponse:(TDD_NetworkResponse *)response error:(NSError *__autoreleasing*)error;
+
+@end
+```
+
+It's almost time to write the implementation code for our new method. There is one important step that must happen before that. Let's write our first test! Make sure your new library class is included in your Swift bridging header.
+
+`NetworkDataHandlerTestCase.swift`
+```
+import XCTest
+
+final class NetworkDataHandlerTestCase: XCTestCase {
+    
+    
+}
+
+extension NetworkDataHandlerTestCase {
+    
+    func test() {
+        
+        XCTAssertTrue(TDD_NetworkDataHandler.dataWithResponse(nil, error: nil) == nil)
+        
+    }
+    
+}
+```
+
+Go ahead and hit Command-U to run your tests.
