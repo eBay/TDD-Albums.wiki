@@ -54,7 +54,9 @@ Our new class will only need one public method:
 @end
 ```
 
-It's almost time to write the implementation code for our new method. There is one important step that must happen before that. Let's write our first test! Make sure your new library class is included in your Swift bridging header.
+It's almost time to write the implementation code for our new method. There is one important step that must happen before that. Let's write our first test!
+
+> Make sure your new library class is included in your Swift bridging header. Your test target will refuse to build if Swift is not able to find your Objective-C code.
 
 `NetworkDataHandlerTestCase.swift`
 ```
@@ -76,4 +78,25 @@ extension NetworkDataHandlerTestCase {
 }
 ```
 
-Go ahead and hit Command-U to run your tests.
+Go ahead and hit Command-U to run your tests. Your test should fail because of an unrecognized selector. This makes a lot of sense. We declared the method in our interface. We never wrote any implementation. Let's fix that and make our test pass.
+
+`TDD_NetworkDataHandler.m`
+```
+#import "TDD_NetworkDataHandler.h"
+
+@implementation TDD_NetworkDataHandler
+
+@end
+
+@implementation TDD_NetworkDataHandler (Data)
+
++ (NSData *)dataWithResponse:(TDD_NetworkResponse *)response error:(NSError *__autoreleasing*)error {
+    
+    return 0;
+    
+}
+
+@end
+```
+
+Command-U. Your test should pass!
