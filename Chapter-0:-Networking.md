@@ -220,4 +220,65 @@ Command-U. Your test code should crash. This should come from telling Swift to f
 }
 ```
 
-Command-U. Your tests should pass!
+Command-U. Your tests should pass! You might notice something dangerous about this code. Let's create a new test to show what we have to be worried about.
+
+`NetworkDataHandlerTestCase.swift`
+```
+extension NetworkDataHandlerTestCase {
+    
+    func testResponseError() {
+        
+        XCTAssertTrue(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
+        
+        XCTAssertTrue(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
+        
+        XCTAssertTrue(self.error!.code == TDD_NetworkDataHandler_ResponseError)
+        
+        XCTAssertTrue(self.error!.userInfo![NSUnderlyingErrorKey] == nil)
+        
+    }
+    
+    func testResponseErrorWithUnderlyingError() {
+        
+        self.response.error = ErrorTestDouble()
+        
+        XCTAssertTrue(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
+        
+        XCTAssertTrue(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
+        
+        XCTAssertTrue(self.error!.code == TDD_NetworkDataHandler_ResponseError)
+        
+        XCTAssertTrue(self.error!.userInfo![NSUnderlyingErrorKey]! === self.response.error)
+        
+    }
+    
+}
+```
+
+We will rename our original test from `test` to `testResponseErrorWithUnderlyingError`. We will create a new test called `testResponseError`. This new test assumes that our network did not bother to create an error object for our response. We will expect the data handler to return the same error domain and code. There should not be an underlying error because the original network response did not provide an error.
+
+> There are a few rules to follow when naming your test methods. Test methods must always start with `test`. Test methods must take no parameters and return no values. Other than that, you are free to be creative when naming your tests. Unambiguous names can make it very easy to quickly determine what functionality has broken in your app if you make a change that causes a test to fail.
+
+Command-U. Your new test should crash. Why would this test fail when the other test passed? Your response error is nil. Looking back at your data handler shows that you did not check if the response error was nil before trying to create a dictionary literal. Let's fix that.
+
+`TDD_NetworkDataHandler.m`
+```
++ (NSData *)dataWithResponse:(TDD_NetworkResponse *)response error:(NSError *__autoreleasing*)error {
+    
+    if (error) {
+        
+        NSDictionary *userInfo = ([response error] ? @{NSUnderlyingErrorKey:[response error]} : 0);
+        
+        *error = [[NSError alloc] initWithDomain: TDD_NetworkDataHandler_ErrorDomain code: TDD_NetworkDataHandler_ResponseError userInfo: userInfo];
+        
+    }
+    
+    return 0;
+    
+}
+```
+
+Command-U. Your tests pass!
+
+> Our data handler code contains two logical steps to check if objects are not nil before proceeding. The first check is to see if the error reference passed in is not nil. The next check is to see if the network response error is not nil. The first check was written automatically by us without a corresponding test method that explicitly passed in a nil error reference. The second check was not written automatically by us. The second check was written to make a new test method pass. Would it have been appropriate to only have included the first check after writing a failing test? Would it have been appropriate to automatically write the second test without waiting for a failing test? It is a matter of personal taste. As Jon Reid used to say: "Whatever makes you sleep better at nights." The first check is a low-level detail of the C language: Pointers may only be dereferenced if they are not equal to nil. The second check is not quite so clear what the logic should be. Writing a test before creating this check feels appropriate.
+
