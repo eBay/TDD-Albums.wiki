@@ -107,9 +107,9 @@ Command-U. Your test should pass! This implementation is obviously not going to 
 * The network returns with a 200 status code, but no valid data
 * The network returns with a 200 status code and valid data
 
-Before discovering TDD, your first instinct might to to start writing this code in `TDD_NetworkDataHandler`. Doing TDD means that you write app code to make your test code pass. Your test code is what comes first. Let's stick with this approach and see how it works.
+Before discovering TDD, your first instinct might be to to start writing this code in `TDD_NetworkDataHandler`. Practicing TDD means that you write app code to make your test code pass. Your test code is what comes first. Let's stick with this approach and see how it works.
 
-There are going to be a few repetitive tasks we do in our test code. There are going to be many places where we want to instantiate an empty set of data. Let's create some helper functions that will come in handy as we move along.
+There are going to be many places where we want to instantiate an empty set of data. There are going to be a few more repetitive tasks we do in our test code. Let's create some helper functions that will come in handy as we move along.
 
 `Shared.swift`
 ```
@@ -150,7 +150,7 @@ func URLTestDouble() -> NSURL {
 
 We will keep this code only in our test target. We do not need to ship this in our product.
 
-Now we can start testing our data handler object with responses that simulate real network conditions. Let's start with the conditions where our network returns with a status code that is not 200. This condition will create an error object. Let's add some constant values to describe that error.
+Let's start testing our data handler object with responses that simulate real network conditions. We will start with the condition where our network returns with a status code that is not 200. This condition will create an error object. Let's add some constant values to describe that error.
 
 `TDD_NetworkDataHandler.h`
 ```
@@ -166,7 +166,7 @@ NSString *const TDD_NetworkDataHandler_ErrorDomain = @"TDD_NetworkDataHandler_Er
 const NSInteger TDD_NetworkDataHandler_ResponseError = 2;
 ```
 
-Let's write a test that makes sure this error is being returned when the network response is appropriate.
+Let's write a test that makes sure this error is being returned when the network response matches this pattern.
 
 `NetworkDataHandlerTestCase.swift`
 ```
@@ -197,7 +197,7 @@ extension NetworkDataHandlerTestCase {
 }
 ```
 
-We have here a scenario where no network status code is provided. Our network did return an error object. We now want to check that the error returned by the data handler was built with the correct domain and error code. We would also like for the original network error to be included as an underlying error of the final error returned to us.
+We have here a scenario where no network status code is provided. Our network did return an error object. Our network did not return a data object. We now want to check that the error returned by the data handler was built with the correct domain and error code. We would also like for the original network error to be included as an underlying error of the data handler error returned to us.
 
 > You might notice that our test class now has instance variables. This is ok. Your test target will build a fresh instance of your test class for each test that executes. Creating instance variables is a handy place to put object instances that you plan to work with across several lines of code.
 
@@ -281,4 +281,3 @@ Command-U. Your new test should crash. Why would this test fail when the other t
 Command-U. Your tests pass!
 
 > Our data handler code contains two logical steps to check if objects are not nil before proceeding. The first check is to see if the error reference passed in is not nil. The next check is to see if the network response error is not nil. The first check was written automatically by us without a corresponding test method that explicitly passed in a nil error reference. The second check was not written automatically by us. The second check was written to make a new test method pass. Would it have been appropriate to only have included the first check after writing a failing test? Would it have been appropriate to automatically write the second test without waiting for a failing test? It is a matter of personal taste. As Jon Reid used to say: "Whatever makes you sleep better at nights." The first check is a low-level detail of the C language: Pointers may only be dereferenced if they are not equal to nil. The second check is not quite so clear what the logic should be. Writing a test before creating this check feels appropriate.
-
