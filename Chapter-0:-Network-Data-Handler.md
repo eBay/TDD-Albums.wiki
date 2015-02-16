@@ -384,3 +384,66 @@ Command-U. Your test should fail. It looks like the error code being returned is
 ```
 
 Command-U. Your tests pass, including the original tests that we previously wrote. This is an important benefit of TDD. We have the ability to add new functionality while also making sure that the original functionality has not been compromised.
+
+> The Objective-C category is implemented as a matter of personal style. Our `TDD_NetworkResponse` has an instance variable of type `NSURLResponse`. We want a safe way to query that object for `statusCode` when it is an `NSHTTPURLResponse`. You are free to choose an alternative method -- as long as your tests pass. TDD developers have a name for this pattern: *Red-Green-Refactor*. The first step is to write a failing test making it clear what behavior you are expecting your application to perform. The next step is to write the least amount of application code it takes to make that test pass. The final step is to turn what might have been clunky, or smelly, application code, and try to write an elegant, well-designed solution.
+
+You might notice a problem we saw before. Let's write a new test to see what that is.
+
+`NetworkDataHandlerTestCase`
+```
+    func testDataError() {
+        
+        self.response.response = ResponseTestDouble()
+        
+        XCTAssertTrue(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
+        
+        XCTAssertTrue(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
+        
+        XCTAssertTrue(self.error!.code == TDD_NetworkDataHandler_DataError)
+        
+        XCTAssertTrue(self.error!.userInfo![NSUnderlyingErrorKey] == nil)
+        
+    }
+```
+
+Command-U. Test crashes. We remember how to fix this. We need to check if the network error is nil before we try to build a dictionary literal.
+
+`TDD_NetworkDataHandler.m`
+```
++ (NSData *)dataWithResponse:(TDD_NetworkResponse *)response error:(NSError *__autoreleasing*)error {
+    
+    switch ([[response response] tdd_statusCode]) {
+            
+        case 200:
+        {
+            if (error) {
+                
+                NSDictionary *userInfo = ([response error] ? @{NSUnderlyingErrorKey:[response error]} : 0);
+                
+                *error = [[NSError alloc] initWithDomain: TDD_NetworkDataHandler_ErrorDomain code: TDD_NetworkDataHandler_DataError userInfo: userInfo];
+                
+            }
+            
+            break;
+        }
+        default:
+        {
+            if (error) {
+                
+                NSDictionary *userInfo = ([response error] ? @{NSUnderlyingErrorKey:[response error]} : 0);
+                
+                *error = [[NSError alloc] initWithDomain: TDD_NetworkDataHandler_ErrorDomain code: TDD_NetworkDataHandler_ResponseError userInfo: userInfo];
+                
+            }
+            
+            break;
+        }
+            
+    }
+    
+    return 0;
+    
+}
+```
+
+Command-U. That test will now pass.
