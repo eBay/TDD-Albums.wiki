@@ -222,7 +222,11 @@ Command-U. Your test code should crash. This should come from telling Swift to f
 }
 ```
 
-Command-U. Your tests should pass! You might notice something dangerous about this code. Let's create a new test to show what we have to be worried about.
+Command-U. Your tests should pass!
+
+> TDD developers encourage that every one of your test functions should only be testing one thing. That does not necessarily imply that every test function should call only one `XCTAssertTrue`. In the case that we just saw, we made four calls of `XCTAssertTrue`. However, each of these calls was made to check the result of one call of the `dataWithResponse:error:` method. When we say that we try to "test one thing" we will take that to imply that every one of our test functions is designed to test the result of calling only one public method defined in our library code. If the cleanest way to test that result is by calling `XCTAssertTrue` multiple times, that is what we will do. If a situation ever arises where you feel that one test function needs to call multiple library methods sequentially, it might be a sign that your library is not architected in the cleanest way possible. Your test code is not there to support your application code. Your application code is there to support your test code. Start with clean test code, and this will frequently lead you to clean application code.
+
+You might notice something dangerous about the library code that we just wrote. Let's create a new test to show what we have to be worried about.
 
 `NetworkDataHandlerTestCase.swift`
 ```
