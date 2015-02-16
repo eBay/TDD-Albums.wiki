@@ -58,7 +58,7 @@ The job of this method is to analyze a network response and determine whether or
 
 It's almost time to write the implementation code for our new method. There is one important step that must happen before that. Let's write our first test!
 
-> Make sure your new library class is included in your Swift bridging header. Your test target will refuse to build if Swift is not able to find your Objective-C code.
+> Make sure your new library class is included in your Swift bridging header. Your test target will refuse to build if Swift is not able to find your Objective-C code. For the rest of this tutorial, you should go ahead and always add your new Objective-C classes to your bridging header.
 
 `NetworkDataHandlerTestCase.swift`
 ```
