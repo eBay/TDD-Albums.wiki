@@ -465,7 +465,7 @@ Command-U. That test will now pass. Let's try to solve the final network scenari
 
 This time, we want to test that the data returned from our data handler is the same data object that was originally returned by our network. We also want to make sure that our data handler is not generating an error object.
 
-Command-U. Our test fails. We told Swift to unwrap a value that was nil. Let's update the data handler to return our correct data.
+Command-U. Our test crashes. We told Swift to unwrap a value that was nil. Let's update the data handler to return our correct data.
 
 `TDD_NetworkDataHandler.m`
 ```
@@ -511,6 +511,6 @@ Command-U. Our test fails. We told Swift to unwrap a value that was nil. Let's u
 }
 ```
 
-Command-U. Our test crashes. This wraps up our work for the data handler class. We now have a class, built from the ground-up using TDD, that we can trust to behave correctly. This class will come in very handy when we need to serialize JSON objects from a network response. This will be our next job.
+Command-U. Our test passes. This wraps up our work for the data handler class. We now have a class, built from the ground-up using TDD, that we can trust to behave correctly. This class will come in very handy when we need to serialize JSON objects from a network response. This will be our next job.
 
 > Uncle Bob believes that no function should be more than four lines of code. Can you refactor `dataWithResponse:error:` using helper methods so that each method is no more than four lines? Remember to run your tests frequently. If your refactoring breaks your functionality, your tests will make that clear.
