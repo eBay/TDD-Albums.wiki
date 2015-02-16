@@ -16,7 +16,7 @@ Cocoa network responses typically come with a group of three objects:
 
 We'll be working with these a lot. It will save us a little trouble if we create a simple wrapper class to group these three together. Create a new Objective-C library class called `TDD_NetworkResponse`.
 
-> Select only your library target when you add a new library class. It should not be necessary to explicitly add your new class to your test target. Select only your test target when you add a new test class. Keeping your test resources out of your shipping product keeps your app or library smaller and more efficient. We do not need to ship our test code.
+> When you add a new library class, add this class to both your library target and your test target. It seems that the Swift compiler will not always see your library classes unless they are explicitly added to your test target. On the other hand, select only your test target when you add a new test class. Keeping your test resources out of your shipping product keeps your application, or library, smaller and more efficient. We do not need to ship our test code.
 
 All we need for this class are three properties:
 
