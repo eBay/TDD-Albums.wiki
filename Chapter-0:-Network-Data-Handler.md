@@ -280,4 +280,107 @@ Command-U. Your new test should crash. Why would this test fail when the other t
 
 Command-U. Your tests pass!
 
-> Our data handler code contains two logical steps to check if objects are not nil before proceeding. The first check is to see if the error reference passed in is not nil. The next check is to see if the network response error is not nil. The first check was written automatically by us without a corresponding test method that explicitly passed in a nil error reference. The second check was not written automatically by us. The second check was written to make a new test method pass. Would it have been appropriate to only have included the first check after writing a failing test? Would it have been appropriate to automatically write the second test without waiting for a failing test? It is a matter of personal taste. As Jon Reid used to say: "Whatever makes you sleep better at nights." The first check is a low-level detail of the C language: Pointers may only be dereferenced if they are not equal to nil. The second check is not quite so clear what the logic should be. Writing a test before creating this check feels appropriate.
+> Our data handler code contains two logical steps to check if objects are not nil before proceeding. The first check is to see if the error reference passed in is not nil. The next check is to see if the network response error is not nil. The first check was written automatically by us without a corresponding test method that explicitly passed in a nil error reference. The second check was not written automatically by us. The second check was written to make a new test method pass. Would it have been appropriate to only have included the first check after writing a failing test? Would it have been appropriate to automatically write the second test without waiting for a failing test? It is a matter of personal taste. As Jon Reid used to say: "Whatever makes you sleep better at nights." The first check is a low-level detail of the C language: pointers may only be dereferenced if they are not equal to nil. The second check is not quite so clear what the logic should be. Writing a test before creating this check feels appropriate.
+
+Let's take a look at the next scenario for our data handler: a 200 status code with empty data. First, we'll create a new error status code for the data handler to indicate this situation.
+
+`TDD_NetworkDataHandler.h
+```
+FOUNDATION_EXTERN const NSInteger TDD_NetworkDataHandler_DataError;
+```
+
+`TDD_NetworkDataHandler.m
+```
+const NSInteger TDD_NetworkDataHandler_DataError = 1;
+```
+
+Now, let's construct a new test for how we expect our data handler to deal with this problem.
+
+`NetworkDataHandlerTestCase.swift
+```
+    func testDataErrorWithUnderlyingError() {
+        
+        self.response.error = ErrorTestDouble()
+        
+        self.response.response = ResponseTestDouble()
+        
+        XCTAssertTrue(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
+        
+        XCTAssertTrue(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
+        
+        XCTAssertTrue(self.error!.code == TDD_NetworkDataHandler_DataError)
+        
+        XCTAssertTrue(self.error!.userInfo![NSUnderlyingErrorKey]! === self.response.error)
+        
+    }
+```
+
+Command-U. Your test should fail. It looks like the error code being returned is not equal to `TDD_NetworkDataHandler_DataError`. It should be clear why this is happening. Our data handler is only returning one type of error. The status of the response is not being considered. Let's work on this and make our test pass. When the status code is 200, we want our new branch of code to execute. When the status code is not 200, we want our original code to execute.
+
+`TDD_NetworkDataHandler.m
+```
+@implementation NSHTTPURLResponse (TDD_NetworkDataHandler)
+
+- (NSInteger)tdd_statusCode {
+    
+    return [self statusCode];
+    
+}
+
+@end
+
+@implementation NSURLResponse (TDD_NetworkDataHandler)
+
+- (NSInteger)tdd_statusCode {
+    
+    return 0;
+    
+}
+
+@end
+
+@implementation TDD_NetworkDataHandler
+
+@end
+
+@implementation TDD_NetworkDataHandler (Data)
+
++ (NSData *)dataWithResponse:(TDD_NetworkResponse *)response error:(NSError *__autoreleasing*)error {
+    
+    switch ([[response response] tdd_statusCode]) {
+            
+        case 200:
+        {
+            if (error) {
+                
+                NSDictionary *userInfo = @{NSUnderlyingErrorKey:[response error]};
+                
+                *error = [[NSError alloc] initWithDomain: TDD_NetworkDataHandler_ErrorDomain code: TDD_NetworkDataHandler_DataError userInfo: userInfo];
+                
+            }
+            
+            break;
+        }
+        default:
+        {
+            if (error) {
+                
+                NSDictionary *userInfo = ([response error] ? @{NSUnderlyingErrorKey:[response error]} : 0);
+                
+                *error = [[NSError alloc] initWithDomain: TDD_NetworkDataHandler_ErrorDomain code: TDD_NetworkDataHandler_ResponseError userInfo: userInfo];
+                
+            }
+            
+            break;
+        }
+            
+    }
+    
+    return 0;
+    
+}
+
+@end
+```
+
+Command-U. Your tests pass, including the original tests that we previously wrote. This is an important benefit of TDD. We have the ability to add new functionality while also making sure that the original functionality has not been compromised.
