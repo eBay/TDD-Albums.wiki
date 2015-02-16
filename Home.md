@@ -1,1 +1,283 @@
-Welcome to the TDD-Albums wiki!
+Let's make an app!
+
+We'll start with some low-level jobs in our networking stack: data serialization. We will handle three tasks:
+
+* Serializing a network response to NSData
+* Serializing a network response to JSON
+* Serializing a network response to UIImage
+
+Let's start with NSData. Our job is to take a typical network response from Cocoa and return an NSData instance if that network response is valid. We want to take into consideration the HTTP status code: if a server returns 404, we want to return a nil data instance.
+
+Cocoa network responses typically come with a group of three objects:
+
+* NSData
+* NSURLResponse
+* NSError
+
+We'll be working with these a lot. It will save us a little trouble if we create a simple wrapper class to group these three together. Create a new Objective-C library class called `TDD_NetworkResponse`.
+
+> Select only your library target when you add a new library class. It should not be necessary to explicitly add your new class to your test target. Select only your test target when you add a new test class. Keeping your test resources out of your shipping product keeps your app or library smaller and more efficient. We do not need to ship our test code.
+
+All we need for this class are three properties:
+
+`TDD_NetworkResponse.h`
+```
+@interface TDD_NetworkResponse: NSObject
+
+@property (nonatomic, strong) NSData *data;
+@property (nonatomic, strong) NSError *error;
+@property (nonatomic, strong) NSURLResponse *response;
+
+@end
+```
+
+That's all we need for this class. Why did we not have to write any tests? This class contains no business logic of its own. It's purpose is only to wrap three distinct object instances. We will implicitly test this class when we explicitly test the classes that make use of it.
+
+Now, we'll create the class that will return NSData if this network response is valid. Create a new Objective-C library class called `TDD_NetworkDataHandler`. Create a new Swift test class called `NetworkDataHandlerTestCase`.
+
+> Creating your first Swift test class will trigger Xcode to offer you a Swift bridging header. This is how your Swift test classes will make use of your Objective-C library classes.
+
+Our new class will only need one public method:
+
+`TDD_NetworkDataHandler.h`
+```
+#import "TDD_NetworkResponse.h"
+
+@interface TDD_NetworkDataHandler: NSObject
+
+@end
+
+@interface TDD_NetworkDataHandler (Data)
+
++ (NSData *)dataWithResponse:(TDD_NetworkResponse *)response error:(NSError *__autoreleasing*)error;
+
+@end
+```
+
+The job of this method is to analyze a network response and determine whether or not valid data should be returned. We will also create an appropriate error object if no data was returned.
+
+It's almost time to write the implementation code for our new method. There is one important step that must happen before that. Let's write our first test!
+
+> Make sure your new library class is included in your Swift bridging header. Your test target will refuse to build if Swift is not able to find your Objective-C code.
+
+`NetworkDataHandlerTestCase.swift`
+```
+import XCTest
+
+final class NetworkDataHandlerTestCase: XCTestCase {
+    
+    
+}
+
+extension NetworkDataHandlerTestCase {
+    
+    func test() {
+        
+        XCTAssertTrue(TDD_NetworkDataHandler.dataWithResponse(nil, error: nil) == nil)
+        
+    }
+    
+}
+```
+
+Go ahead and hit Command-U to run your tests. Your test should fail because of an unrecognized selector. This makes a lot of sense. We declared the method in our interface. We never wrote any implementation. Let's fix that and make our test pass. Here is an important point: we are going to write the least amount of code necessary to make this test pass.
+
+`TDD_NetworkDataHandler.m`
+```
+#import "TDD_NetworkDataHandler.h"
+
+@implementation TDD_NetworkDataHandler
+
+@end
+
+@implementation TDD_NetworkDataHandler (Data)
+
++ (NSData *)dataWithResponse:(TDD_NetworkResponse *)response error:(NSError *__autoreleasing*)error {
+    
+    return 0;
+    
+}
+
+@end
+```
+
+Command-U. Your test should pass! This implementation is obviously not going to do the job when we have real network data. There has to be more logic. We will have three basic scenarios to deal with:
+
+* The network returns with a status code that is not 200
+* The network returns with a 200 status code, but no valid data
+* The network returns with a 200 status code and valid data
+
+Before discovering TDD, your first instinct might be to to start writing this code in `TDD_NetworkDataHandler`. Practicing TDD means that you write app code to make your test code pass. Your test code is what comes first. Let's stick with this approach and see how it works.
+
+There are going to be many places where we want to instantiate an empty set of data. There are going to be a few more repetitive tasks we do in our test code. Let's create some helper functions that will come in handy as we move along.
+
+`Shared.swift`
+```
+import Foundation
+
+func DataTestDouble() -> NSData {
+    
+    var bytes = ([0] as [UInt8])
+    
+    return NSData(bytes: &bytes, length: 1)
+    
+}
+
+func ErrorTestDouble() -> NSError {
+    
+    return NSError(domain: "domain", code: 0, userInfo: nil)
+    
+}
+
+func RequestTestDouble() -> NSURLRequest {
+    
+    return NSURLRequest(URL: URLTestDouble())
+    
+}
+
+func ResponseTestDouble() -> NSURLResponse {
+    
+    return NSHTTPURLResponse(URL: URLTestDouble(), statusCode: 200, HTTPVersion: nil, headerFields: nil)!
+    
+}
+
+func URLTestDouble() -> NSURL {
+    
+    return NSURL(string: "http://localhost/")!
+    
+}
+```
+
+We will keep this code only in our test target. We do not need to ship this in our product.
+
+Let's start testing our data handler object with responses that simulate real network conditions. We will start with the condition where our network returns with a status code that is not 200. This condition will create an error object. Let's add some constant values to describe that error.
+
+`TDD_NetworkDataHandler.h`
+```
+FOUNDATION_EXTERN NSString *const TDD_NetworkDataHandler_ErrorDomain;
+
+FOUNDATION_EXTERN const NSInteger TDD_NetworkDataHandler_ResponseError;
+```
+
+`TDD_NetworkDataHandler.m`
+```
+NSString *const TDD_NetworkDataHandler_ErrorDomain = @"TDD_NetworkDataHandler_ErrorDomain";
+
+const NSInteger TDD_NetworkDataHandler_ResponseError = 2;
+```
+
+Let's write a test that makes sure this error is being returned when the network response matches this pattern.
+
+`NetworkDataHandlerTestCase.swift`
+```
+final class NetworkDataHandlerTestCase: XCTestCase {
+    
+    var error: NSError?
+    
+    lazy var response = TDD_NetworkResponse()
+    
+}
+
+extension NetworkDataHandlerTestCase {
+    
+    func test() {
+        
+        self.response.error = ErrorTestDouble()
+        
+        XCTAssertTrue(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
+        
+        XCTAssertTrue(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
+        
+        XCTAssertTrue(self.error!.code == TDD_NetworkDataHandler_ResponseError)
+        
+        XCTAssertTrue(self.error!.userInfo![NSUnderlyingErrorKey]! === self.response.error)
+        
+    }
+    
+}
+```
+
+We have here a scenario where no network status code is provided. Our network did return an error object. Our network did not return a data object. We now want to check that the error returned by the data handler was built with the correct domain and error code. We would also like for the original network error to be included as an underlying error of the data handler error returned to us.
+
+> You might notice that our test class now has instance variables. This is ok. Your test target will build a fresh instance of your test class for each test that executes. Creating instance variables is a handy place to put object instances that you plan to work with across several lines of code.
+
+Command-U. Your test code should crash. This should come from telling Swift to force-unwrap the error instance variable. This makes sense. Our class was counting on the data handler to create this error for us. Let's write the least amount of library code to make these tests pass.
+
+`TDD_NetworkDataHandler.m`
+```
++ (NSData *)dataWithResponse:(TDD_NetworkResponse *)response error:(NSError *__autoreleasing*)error {
+    
+    if (error) {
+        
+        NSDictionary *userInfo = @{NSUnderlyingErrorKey:[response error]};
+        
+        *error = [[NSError alloc] initWithDomain: TDD_NetworkDataHandler_ErrorDomain code: TDD_NetworkDataHandler_ResponseError userInfo: userInfo];
+        
+    }
+    
+    return 0;
+    
+}
+```
+
+Command-U. Your tests should pass! You might notice something dangerous about this code. Let's create a new test to show what we have to be worried about.
+
+`NetworkDataHandlerTestCase.swift`
+```
+extension NetworkDataHandlerTestCase {
+    
+    func testResponseError() {
+        
+        XCTAssertTrue(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
+        
+        XCTAssertTrue(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
+        
+        XCTAssertTrue(self.error!.code == TDD_NetworkDataHandler_ResponseError)
+        
+        XCTAssertTrue(self.error!.userInfo![NSUnderlyingErrorKey] == nil)
+        
+    }
+    
+    func testResponseErrorWithUnderlyingError() {
+        
+        self.response.error = ErrorTestDouble()
+        
+        XCTAssertTrue(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
+        
+        XCTAssertTrue(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
+        
+        XCTAssertTrue(self.error!.code == TDD_NetworkDataHandler_ResponseError)
+        
+        XCTAssertTrue(self.error!.userInfo![NSUnderlyingErrorKey]! === self.response.error)
+        
+    }
+    
+}
+```
+
+We will rename our original test from `test` to `testResponseErrorWithUnderlyingError`. We will create a new test called `testResponseError`. This new test assumes that our network did not bother to create an error object for our response. We will expect the data handler to return the same error domain and code. There should not be an underlying error because the original network response did not provide an error.
+
+> There are a few rules to follow when naming your test methods. Test methods must always start with `test`. Test methods must take no parameters and return no values. Other than that, you are free to be creative when naming your tests. Unambiguous names can make it very easy to quickly determine what functionality has broken in your app if you make a change that causes a test to fail.
+
+Command-U. Your new test should crash. Why would this test fail when the other test passed? Your response error is nil. Looking back at your data handler shows that you did not check if the response error was nil before trying to create a dictionary literal. Let's fix that.
+
+`TDD_NetworkDataHandler.m`
+```
++ (NSData *)dataWithResponse:(TDD_NetworkResponse *)response error:(NSError *__autoreleasing*)error {
+    
+    if (error) {
+        
+        NSDictionary *userInfo = ([response error] ? @{NSUnderlyingErrorKey:[response error]} : 0);
+        
+        *error = [[NSError alloc] initWithDomain: TDD_NetworkDataHandler_ErrorDomain code: TDD_NetworkDataHandler_ResponseError userInfo: userInfo];
+        
+    }
+    
+    return 0;
+    
+}
+```
+
+Command-U. Your tests pass!
+
+> Our data handler code contains two logical steps to check if objects are not nil before proceeding. The first check is to see if the error reference passed in is not nil. The next check is to see if the network response error is not nil. The first check was written automatically by us without a corresponding test method that explicitly passed in a nil error reference. The second check was not written automatically by us. The second check was written to make a new test method pass. Would it have been appropriate to only have included the first check after writing a failing test? Would it have been appropriate to automatically write the second test without waiting for a failing test? It is a matter of personal taste. As Jon Reid used to say: "Whatever makes you sleep better at nights." The first check is a low-level detail of the C language: Pointers may only be dereferenced if they are not equal to nil. The second check is not quite so clear what the logic should be. Writing a test before creating this check feels appropriate.
