@@ -109,6 +109,8 @@ Command-U. Your test should pass! This implementation is obviously not going to 
 
 Before discovering TDD, your first instinct might be to to start writing this code in `TDD_NetworkDataHandler`. Practicing TDD means that you write app code to make your test code pass. Your test code is what comes first. Let's stick with this approach and see how it works.
 
+> The `XCTAssertTrue` function will evaluate the expression passed and will fail your test when the value is false. There is actually a family of test functions that offer functionality for common tasks, like checking if two objects are equal. This tutorial is built strictly using `XCTAssertTrue`. This gives us a consistent approach for learning. There is also value in the clarity of being able to see, and control, exactly what is being tested.
+
 There are going to be many places where we want to instantiate an empty set of data. There are going to be a few more repetitive tasks we do in our test code. Let's create some helper functions that will come in handy as we move along.
 
 `Shared.swift`
