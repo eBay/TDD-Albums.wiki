@@ -446,4 +446,69 @@ Command-U. Test crashes. We remember how to fix this. We need to check if the ne
 }
 ```
 
-Command-U. That test will now pass.
+Command-U. That test will now pass. Let's try to solve the final network scenario we want to deal with. Let's write a test to describe the behavior we want when the network returns a 200 status code with valid data.
+
+`NetworkDataHandlerTestCase.swift`
+```
+    func testSuccess() {
+        
+        self.response.data = DataTestDouble()
+        
+        self.response.response = ResponseTestDouble()
+        
+        XCTAssertTrue(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error)! === self.response.data)
+        
+        XCTAssertTrue(self.error == nil)
+        
+    }
+```
+
+This time, we want to test that the data returned from our data handler is the same data object that was originally returned by our network. We also want to make sure that our data handler is not generating an error object.
+
+Command-U. Our test fails. We told Swift to unwrap a value that was nil. Let's update the data handler to return our correct data.
+
+`TDD_NetworkDataHandler.m`
+```
++ (NSData *)dataWithResponse:(TDD_NetworkResponse *)response error:(NSError *__autoreleasing*)error {
+    
+    switch ([[response response] tdd_statusCode]) {
+            
+        case 200:
+        {
+            if ([response data]) {
+                
+                return [response data];
+                
+            }
+            
+            if (error) {
+                
+                NSDictionary *userInfo = ([response error] ? @{NSUnderlyingErrorKey:[response error]} : 0);
+                
+                *error = [[NSError alloc] initWithDomain: TDD_NetworkDataHandler_ErrorDomain code: TDD_NetworkDataHandler_DataError userInfo: userInfo];
+                
+            }
+            
+            break;
+        }
+        default:
+        {
+            if (error) {
+                
+                NSDictionary *userInfo = ([response error] ? @{NSUnderlyingErrorKey:[response error]} : 0);
+                
+                *error = [[NSError alloc] initWithDomain: TDD_NetworkDataHandler_ErrorDomain code: TDD_NetworkDataHandler_ResponseError userInfo: userInfo];
+                
+            }
+            
+            break;
+        }
+            
+    }
+    
+    return 0;
+    
+}
+```
+
+Command-U. Our test passes. This wraps up our work for the data handler class. We now have a class, built from the ground-up using TDD, that we can trust to behave correctly. This class will come in very handy when we need to serialize JSON objects from a network response. This will be our next job.
