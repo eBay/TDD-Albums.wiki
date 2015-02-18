@@ -61,6 +61,8 @@ Command-U. Test crashes. Let's write a simple implementation to make this test p
 @end
 ```
 
-Command-U. Test passes. Where do we go from here? We know that `NSJSONSerialization` is the easiest way for us to serialize Cocoa objects from JSON. We want to retrieve valid data from our network response, taking into account the status code of the response, and pass that data to `NSJSONSerialization`. The value returned by `NSJSONSerialization` is what will be returned by our JSON handler object.
+Command-U. Test passes. Where do we go from here? We know that `NSJSONSerialization` is the easiest way for us to serialize Cocoa objects from JSON. We want to retrieve valid data from our network response, taking into account the status code of the response, and pass that data to `NSJSONSerialization`.
 
 Let's focus on the first task. We are going to write a test to verify that our JSON handler object is correctly handing its network response off to our data handler class we created previously. We want to take advantage of the fact that we have already correctly built the logic to parse status codes when determining if data is valid, as well as the error handling. There is an important concept to introduce here: we already spent time writing the tests to verify that our data handler class is behaving correctly. We do not want to have to recreate those tests here in our JSON handler. At this point, we want to take it for granted that our data handler is working correctly. For the purpose of testing our JSON handler, we do not even need for out JSON handler to be speaking to a real data handler. This is an introduction to what TDD developers call *dependency-injection*. Let's see how this works in action.
+
+> Jon Reid wrote an excellent [article](http://www.objc.io/issue-15/dependency-injection.html) on various examples of dependency-injection for Cocoa developers.
