@@ -78,7 +78,7 @@ Our first step is going to be to create a protocol that formalizes the methods t
 @end
 ```
 
-We will create a new class method for our JSON handler.
+We will create a new class method for our JSON handler to return the correct class to use when we need a data handler.
 
 `TDD_NetworkJSONHandler.h`
 ```
@@ -240,6 +240,69 @@ Command-U. Your test crashes from unwrapping a nil value. Let's correct our impl
 }
 ```
 
-Command-U. Test passes! Let's pause for a moment and see what happened. This is a pattern that will appear many times before our tutorial is complete. We have a situation where our JSON handler class depends on a data handler class that we have already written and tested. Instead of testing our JSON handler class when it is speaking to a production data handler class, we can test our JSON handler class when it is speaking to a fake data handler class that follows the same form. This technique is not limited to creating test double classes of objects we create. There will be many times when we create test double classes of Cocoa objects.
+Command-U. Test passes! Let's pause for a moment and see what happened. This is a pattern that will appear many times before our tutorial is complete. We have a situation where our JSON handler class depends on a data handler class that we have already written and tested. Instead of testing our JSON handler class when it is speaking to a production data handler class, we can test our JSON handler class when it is speaking to a fake data handler class that follows the same form.
 
 > Uncle Bob wrote a great [article](http://blog.8thlight.com/uncle-bob/2014/05/14/TheLittleMocker.html) about the various ways that TDD developers use test-double classes.
+
+We have tested what happens when our fake data handler returns no valid data. Now, let's test what happens when our fake data handler does return valid data. We want for our JSON handler to pass that data to `NSJSONSerialization`. Let's follow the same pattern from before. We will create a fake version of `NSJSONSerialization` that follows the same form. We will test that our JSON handler is speaking to this test-double class correctly.
+
+> With apologies to Chuck Palahniuk, the first rule of TDD iPhone Development is: you do not test Cocoa. The second rule of TDD iPhone Development is: you do not test Cocoa. We assume that Cocoa classes work they way they are supposed to. At this point, our biggest concern is that our application classes are communicating correctly to Cocoa. If we take it for granted that Cocoa classes work correctly, and we prove that our application classes are communicating to Cocoa correctly, we have a lot of confidence that our application will work correctly.
+
+We'll start by making a protocol that follows the form of `NSJSONSerialization`.
+
+`TDD_NetworkJSONHandler.h`
+```
+@protocol TDD_NetworkJSONHandler_JSONSerializationType <NSObject>
+
++ (id)JSONObjectWithData:(NSData *)data options:(NSJSONReadingOptions)options error:(NSError *__autoreleasing*)error;
+
+@end
+```
+
+Now, we'll create a class method to return the correct json serialization class to use.
+
+`TDD_NetworkJSONHandler.h`
+```
+@interface TDD_NetworkJSONHandler (Class)
+
++ (Class <TDD_NetworkJSONHandler_DataHandlerType>)dataHandlerClass;
++ (Class <TDD_NetworkJSONHandler_JSONSerializationType>)jsonSerializationClass;
+
+@end
+```
+
+It's time to write our failing test. We expect this method to return `NSJSONSerialization` in production. Let's formalize that requirement.
+
+`NetworkJSONHandlerTestCase.swift`
+```
+    func testClass() {
+        
+        XCTAssertTrue(TDD_NetworkJSONHandler.dataHandlerClass()! === TDD_NetworkDataHandler.self)
+        
+        XCTAssertTrue(TDD_NetworkJSONHandler.jsonSerializationClass()! === NSJSONSerialization.self)
+        
+    }
+```
+
+Command-U. Test crashes. We should know how to fix this.
+
+`TDD_NetworkJSONHandler.m`
+```
+@implementation TDD_NetworkJSONHandler (Class)
+
++ (Class <TDD_NetworkJSONHandler_DataHandlerType>)dataHandlerClass {
+    
+    return [TDD_NetworkDataHandler class];
+    
+}
+
++ (Class <TDD_NetworkJSONHandler_JSONSerializationType>)jsonSerializationClass {
+    
+    return [NSJSONSerialization class];
+    
+}
+
+@end
+```
+
+Command-U. Test passes.
