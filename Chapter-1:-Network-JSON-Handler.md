@@ -171,7 +171,7 @@ final class NetworkJSONHandler_DataHandlerTestDouble: NSObject, TDD_NetworkJSONH
 }
 ```
 
-Now, we will create a special subclass of our production JSON handler. We will only user this subclass for testing. This subclass will make use of our fake data handler.
+Now, we will create a special subclass of our production JSON handler. We will only use this subclass for testing. This subclass will make use of our fake data handler.
 
 `NetworkJSONHandlerTestCase.swift`
 ```
@@ -225,7 +225,7 @@ extension NetworkJSONHandlerTestCase {
 }
 ```
 
-> Your test classes will provide a `tearDown` that will be called after every test is executed. This is a convenient place to clean up resources. Our class variables will persist across tests. It is a good idea to clean up these variables after every test executes. You do not want a situation where a test that looks like it should pass is failing because a different test happened to set a global variable to an unexpected value.
+> Your test classes will provide a `tearDown` that will be called after every test is executed. This is a convenient place to clean up resources. Our class variables will persist across tests. It is a good idea to clean up these variables after every test executes. You do not want a situation where a test that looks like it should pass is failing because a different test happened to set a global variable to an unexpected value. You may also define a `setUp` function that will be called before every test is executed.
 
 Command-U. Your test crashes from unwrapping a nil value. Let's correct our implementation.
 
@@ -246,7 +246,7 @@ Command-U. Test passes! Let's pause for a moment and see what happened. This is 
 
 We have tested what happens when our fake data handler returns no valid data. Now, let's test what happens when our fake data handler does return valid data. We want for our JSON handler to pass that data to `NSJSONSerialization`. Let's follow the same pattern from before. We will create a fake version of `NSJSONSerialization` that follows the same form. We will test that our JSON handler is speaking to this test-double class correctly.
 
-> With apologies to Chuck Palahniuk, the first rule of TDD iPhone Development is: you do not test Cocoa. The second rule of TDD iPhone Development is: you do not test Cocoa. We assume that Cocoa classes work they way they are supposed to. At this point, our biggest concern is that our application classes are communicating correctly to Cocoa. If we take it for granted that Cocoa classes work correctly, and we prove that our application classes are communicating to Cocoa correctly, we have a lot of confidence that our application will work correctly.
+> With apologies to Chuck Palahniuk, the first rule of TDD iPhone Development is: you do not test Cocoa. The second rule of TDD iPhone Development is: you do not test Cocoa. We assume that Cocoa classes work the way they are supposed to. At this point, our biggest concern is that our application classes are communicating correctly to Cocoa. If we take it for granted that Cocoa classes work correctly, and we prove that our application classes are communicating to Cocoa correctly, we have a lot of confidence that our application will work correctly.
 
 We'll start by making a protocol that follows the form of `NSJSONSerialization`.
 
@@ -305,7 +305,7 @@ Command-U. Test crashes. We should know how to fix this.
 @end
 ```
 
-Command-U. Test passes. Let's built the test double class that we will use instead of `NSJSONSerialization` for our tests.
+Command-U. Test passes. Let's build the test double class that we will use instead of `NSJSONSerialization` for our tests.
 
 `NetworkJSONHandlerTestCase.swift`
 ```
@@ -326,7 +326,7 @@ final class NetworkJSONHandler_JSONSerializationTestDouble: NSObject, TDD_Networ
 }
 ```
 
-We'll add some global variables to references to the objects used by this new class.
+We'll add some global variables for references to the objects used by this new class.
 
 `NetworkJSONHandlerTestCase.swift`
 ```
@@ -380,7 +380,7 @@ final class NetworkJSONHandlerTestDouble: TDD_NetworkJSONHandler {
 }
 ```
 
-We can create a new test called `testSuccess`. This will test for what happens when our data handler returns valid data.
+We will create a new test called `testSuccess`. This will test for what happens when our data handler returns valid data.
 
 `NetworkJSONHandlerTestCase.swift`
 ```
@@ -433,7 +433,7 @@ extension NetworkJSONHandlerTestCase {
 }
 ```
 
-The first step is to set our global variables to where they need to be. We need our data handler to return valid data. We also want for our JSON serialization to return a valid JSON object.
+The first step is to set our global variables to where they need to be. We need our data handler to return valid data. We also want for our JSON serialization to return a valid object.
 
 `NetworkJSONHandlerTestCase.swift`
 ```
@@ -448,7 +448,7 @@ The first step is to set our global variables to where they need to be. We need 
     }
 ```
 
-We will use the error object to prove that the error returned by our JSON handler is the error generated by our JSON serialization. Let's write the tests we need to prove these two classes are communicating correctly.
+We will use the error object to prove that the error returned by our JSON handler is the same error generated by our JSON serialization. Let's write the tests we need to prove these two classes are communicating correctly.
 
 `NetworkJSONHandlerTestCase.swift`
 ```
@@ -473,7 +473,7 @@ We will use the error object to prove that the error returned by our JSON handle
     }
 ```
 
-Command-U. Our test will crash. Let's look at these tests closely. The first test checks if the object returned by our JSON handler is the JSON object that was returned by our JSON serialization. The second test checks if the data object passed to our JSON serialization is the data object returned by our data handler. The third test checks if we told our JSON serialization to generate data with no custom reading options. The fourth test checks if the network response passed to our JSON handler was passed to our data handler. The final test checks if the error returned by our JSON handler was the error created by our JSON serialization.
+Command-U. Our test will crash. Let's look at these tests closely. The first test checks if the object returned by our JSON handler is the same object that was returned by our JSON serialization. The second test checks if the data object passed to our JSON serialization is the same object returned by our data handler. The third test checks if we told our JSON serialization to generate data with no custom reading options. The fourth test checks if the network response passed to our JSON handler was passed to our data handler. The final test checks if the error returned by our JSON handler was the same error created by our JSON serialization.
 
 The code to make all these tests pass is not very complicated. If our data handler returns valid data, we want to pass that data to our JSON serialization and return the result.
 
@@ -494,4 +494,6 @@ The code to make all these tests pass is not very complicated. If our data handl
 }
 ```
 
-Command-U. Tests pass!
+Command-U. Tests pass! We now have a class that we feel confident can serialize JSON objects correctly from a network response. This will let us transform the iTunes JSON object to data we can use to populate a table view. The last piece of serialization we need is to be able to serialize a `UIImage` correctly from a network response. This will be our next goal.
+
+> Test classes function a lot like normal classes. We can define instance variables and helper functions to keep our code organized and tidy. Do you see a way that `testSuccess` can be refactored to group pieces of functionality together? Try not to name your private helper functions with `test`. Try something like `setUpSuccess` or `assertSuccessJSONClass`. This will keep your test class from executing these functions on their own. Remember that test code helps to serve as documentation for future developers that work on your project. Take the time to keep your test code legible and unambiguous.
