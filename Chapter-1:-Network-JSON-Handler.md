@@ -123,12 +123,6 @@ Command-U. Test passes. Our production JSON handler will speak to our production
 
 `NetworkJSONHandlerTestCase.swift`
 ```
-extension TDD_NetworkDataHandler: TDD_NetworkJSONHandler_DataHandlerType {
-    
-    
-    
-}
-
 final class NetworkJSONHandler_DataHandlerTestDouble: NSObject, TDD_NetworkJSONHandler_DataHandlerType {
     
     class func dataWithResponse(response: TDD_NetworkResponse, error: NSErrorPointer) -> NSData? {
@@ -139,8 +133,6 @@ final class NetworkJSONHandler_DataHandlerTestDouble: NSObject, TDD_NetworkJSONH
     
 }
 ```
-
-> The Swift extension is only there to make our complier verify that our production class conforms to our protocol. This would warn us if we made a simple typo when declaring our protocol methods.
 
 We want to be able to test that our JSON handler is speaking to this object correctly. We want to keep a reference to the objects that are passed in and the object being returned.
 
@@ -309,12 +301,6 @@ Command-U. Test passes. Let's build the test double class that we will use inste
 
 `NetworkJSONHandlerTestCase.swift`
 ```
-extension NSJSONSerialization: TDD_NetworkJSONHandler_JSONSerializationType {
-    
-    
-    
-}
-
 final class NetworkJSONHandler_JSONSerializationTestDouble: NSObject, TDD_NetworkJSONHandler_JSONSerializationType {
     
     class func JSONObjectWithData(data: NSData, options: NSJSONReadingOptions, error: NSErrorPointer) -> AnyObject? {
