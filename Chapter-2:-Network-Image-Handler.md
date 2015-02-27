@@ -1,4 +1,4 @@
-Our next task is to create a class that will serialize a network response to `UIImage`. This is how we will display album artwork for our table view. Let's follow the pattern from our JSON handler. We will create an image handler class that makes use of our data handler from earlier. Create a new Objective-C library class called `TDD_NetworkImageHandler`. Create a new Swift test class called `NetworkImageHandlerTestCase`. Add one method declaration to `TDD_NetworkImageHandler`.
+Our next task is to create a class that will serialize a network response to `UIImage`. This is how we will display album artwork for our table view. Let's follow the pattern from our JSON handler. We will create an image handler class that makes use of our data handler class from earlier. Create a new Objective-C library class called `TDD_NetworkImageHandler`. Create a new Swift test class called `NetworkImageHandlerTestCase`. Add one method declaration to `TDD_NetworkImageHandler`.
 
 `TDD_NetworkImageHandler.h`
 ```
@@ -117,12 +117,6 @@ Command-U. Test passes. Our production image handler will be speaking to our pro
 
 `NetworkImageHandlerTestCase.swift`
 ```
-extension TDD_NetworkDataHandler: TDD_NetworkImageHandler_DataHandlerType {
-    
-    
-    
-}
-
 var NetworkImageHandler_DataHandlerTestDouble_Data: NSData?
 
 var NetworkImageHandler_DataHandlerTestDouble_Error: NSError?
@@ -277,12 +271,6 @@ Command-U. Your test passes. You have confirmed that your production image handl
 
 `NetworkImageHandlerTestCase.swift`
 ```
-extension UIImage: TDD_NetworkImageHandler_ImageType {
-    
-    
-    
-}
-
 final class NetworkImageHandler_ImageTestDouble: NSObject, TDD_NetworkImageHandler_ImageType {
     
     var data: NSData?
@@ -302,7 +290,7 @@ final class NetworkImageHandler_ImageTestDouble: NSObject, TDD_NetworkImageHandl
 }
 ```
 
-Remember, all we are concerned about is proving that our image handler is speaking to this class correctly. We do not need to replication the image serialization logic that comes with `UIImage`. Update your image handler testing subclass to use this new test-double image class.
+Remember, all we are concerned about is proving that our image handler is speaking to this class correctly. We do not need to replicate the image serialization logic that comes with `UIImage`. Update your image handler testing subclass to use this new test-double image class.
 
 `NetworkImageHandlerTestCase.swift`
 ```
@@ -384,4 +372,170 @@ Command-U. Our test crashes because we did not create a new image instance. Let'
 }
 ```
 
-Command-U. Our test passes.
+Command-U. Our test passes. Let's look at one more detail before we finish. We are creating our image with zero scale. It looks like the Cocoa documentation is not clear if this is acceptable. Let's assume that we must query for our real scale before we serialize our data. We will query `UIScreen` for this value. Instead of speaking to `UIScreen`, let's follow with our techniques of dependency-injection and speak to a test-double class pretending to be `UIScreen`. First, create the protocol we need our test-double to follow.
+
+`TDD_NetworkImageHandler.h`
+```
+@protocol TDD_NetworkImageHandler_ScreenType <NSObject>
+
++ (id <TDD_NetworkImageHandler_ScreenType>)mainScreen;
+
+@property (nonatomic, readonly) CGFloat scale;
+
+@end
+```
+
+Add a class method for returning the screen class we plan to use.
+
+`TDD_NetworkImageHandler.h`
+```
+@interface TDD_NetworkImageHandler (Class)
+
++ (Class <TDD_NetworkImageHandler_DataHandlerType>)dataHandlerClass;
++ (Class <TDD_NetworkImageHandler_ImageType>)imageClass;
++ (Class <TDD_NetworkImageHandler_ScreenType>)screenClass;
+
+@end
+```
+
+Write your failing test.
+
+`NetworkImageHandlerTestCase.swift`
+```
+    func testClass() {
+        
+        XCTAssertTrue(TDD_NetworkImageHandler.dataHandlerClass()! === TDD_NetworkDataHandler.self)
+        
+        XCTAssertTrue(TDD_NetworkImageHandler.imageClass()! === UIImage.self)
+        
+        XCTAssertTrue(TDD_NetworkImageHandler.screenClass()! === UIScreen.self)
+        
+    }
+```
+
+Command-U. Test crashes. Write the implementation code to make your test pass.
+
+`TDD_NetworkImageHandler.m`
+```
+@implementation TDD_NetworkImageHandler (Class)
+
++ (Class <TDD_NetworkImageHandler_DataHandlerType>)dataHandlerClass {
+    
+    return [TDD_NetworkDataHandler class];
+    
+}
+
++ (Class <TDD_NetworkImageHandler_ImageType>)imageClass {
+    
+    return [UIImage class];
+    
+}
+
++ (Class <TDD_NetworkImageHandler_ScreenType>)screenClass {
+    
+    return [UIScreen class];
+    
+}
+
+@end
+```
+
+Command-U. Test passes. Construct a test-double class that conforms to the protocol we have defined.
+
+`NetworkImageHandlerTestCase.swift`
+```
+let NetworkImageHandler_ScreenTestDouble_MainScreen = NetworkImageHandler_ScreenTestDouble()
+
+final class NetworkImageHandler_ScreenTestDouble: NSObject, TDD_NetworkImageHandler_ScreenType {
+    
+    let scale = (3.14 as CGFloat)
+    
+    class func mainScreen() -> TDD_NetworkImageHandler_ScreenType {
+        
+        return NetworkImageHandler_ScreenTestDouble_MainScreen
+        
+    }
+    
+}
+```
+
+Make sure our testing subclass uses this test-double screen.
+
+`NetworkImageHandlerTestCase.swift`
+```
+final class NetworkImageHandlerTestDouble: TDD_NetworkImageHandler {
+    
+    override class func dataHandlerClass() -> AnyClass {
+        
+        return NetworkImageHandler_DataHandlerTestDouble.self
+        
+    }
+    
+    override class func imageClass() -> AnyClass {
+        
+        return NetworkImageHandler_ImageTestDouble.self
+        
+    }
+    
+    override class func screenClass() -> AnyClass {
+        
+        return NetworkImageHandler_ScreenTestDouble.self
+        
+    }
+    
+}
+```
+
+Let's go back to `testSuccess` and test for the correct scale being passed to our image class.
+
+> The value returned by our fake screen class is arbitrary. Our only goal is to prove that the value returned by our screen class is the same value passed to our image class.
+
+`NetworkImageHandlerTestCase.swift`
+```
+    func testSuccess() {
+        
+        NetworkImageHandler_DataHandlerTestDouble_Data = DataTestDouble()
+        
+        NetworkImageHandler_DataHandlerTestDouble_Error = ErrorTestDouble()
+        
+        let image = (NetworkImageHandlerTestDouble.imageWithResponse(self.response, error: &self.error) as! NetworkImageHandler_ImageTestDouble)
+        
+        XCTAssertTrue(image.data! === NetworkImageHandler_DataHandlerTestDouble_Data)
+        
+        XCTAssertTrue(image.scale == 3.14)
+        
+        XCTAssertTrue(NetworkImageHandler_DataHandlerTestDouble_Response! === self.response)
+        
+        XCTAssertTrue(self.error! === NetworkImageHandler_DataHandlerTestDouble_Error)
+        
+    }
+```
+
+Command-U. Test fails. Let's write the implementation code to query the scale value from our screen class.
+
+`TDD_NetworkImageHandler.m`
+```
++ (id)imageWithResponse:(TDD_NetworkResponse *)response error:(NSError *__autoreleasing *)error {
+    
+    NSData *data = [[self dataHandlerClass] dataWithResponse: response error: error];
+    
+    if (data) {
+        
+        CGFloat scale = [[[self screenClass] mainScreen] scale];
+        
+        return [[[self imageClass] alloc] initWithData: data scale: scale];
+        
+    }
+    
+    return 0;
+    
+}
+```
+
+Command-U. Test passes! We should now feel confident that our image handler class is doing the correct work to return an image from valid data.
+
+A good idea now would be to take a breath and look at the architecture of what we have just completed. We started with a class that determines whether or not data is valid from a network response. We then made use of that class in two more classes. There is an alternative approach we could have tried. Suppose that our JSON handler and our image handler inherited from a common superclass. This superclass is where we put the logic to determine if network data is valid. Instead of giving our JSON handler a class to use for data handling, our JSON handler would call to its superclass. Let's consider the implications for our tests. You write test code for arbitrary classes you define. As far as your test code is concerned, it needs to test that arbitrary class with confidence. This would imply that your tests for your JSON handler and your image handler would both need to test the functionality of your data handler. Any additional class we create to serialize network data to a new object would also need to test this functionality. By breaking the data handling to a distinct class and using dependency-injection, we only have to test the data handling functionality in one place. The rest of the time, we only have to test that our new classes are speaking correctly to a data handler.
+
+This is an example of creating clean test code that influences the design decisions you make in your app code. Many developers who never practice or study TDD create software where class hierarchies are narrow, but deep. After learning TDD, those developers may create software where class hierarchies are wide, but shallow.
+
+> It looks like we have some code between our JSON handler test case and our image handler test case that looks very similar. This is the code for creating a data handler test-double class. Our test for a network response with no valid data is also very similar. Can you think of a way to clean this code? You might want to create a test case superclass for shared functionality. Create a subclass for your JSON handler test case and a subclass for your image handler test case. Do you prefer the simplicity of having less test code, or the clarity of seeing each test case built discreetly from your other test cases?
