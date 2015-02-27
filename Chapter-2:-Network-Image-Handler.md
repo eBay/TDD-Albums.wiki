@@ -1,1 +1,215 @@
-Chapter 2: Network Image Handler
+Our next task is to create a class that will serialize a network response to `UIImage`. This is how we will display album artwork for our table view. Let's follow the pattern from our JSON handler. We will create an image handler class that makes use of our data handler from earlier. Create a new Objective-C library class called `TDD_NetworkImageHandler`. Create a new Swift test class called `NetworkImageHandlerTestCase`. Add one method declaration to `TDD_NetworkImageHandler`.
+
+`TDD_NetworkImageHandler.h`
+```
+#import "TDD_NetworkDataHandler.h"
+
+@interface TDD_NetworkImageHandler: NSObject
+
+@end
+
+@interface TDD_NetworkImageHandler (Image)
+
++ (id)imageWithResponse:(TDD_NetworkResponse *)response error:(NSError *__autoreleasing*)error;
+
+@end
+```
+
+Let's write the test code for this method.
+
+`NetworkImageHandlerTestCase.swift`
+```
+import XCTest
+
+final class NetworkImageHandlerTestCase: XCTestCase {
+    
+    
+    
+}
+
+extension NetworkImageHandlerTestCase {
+    
+    func test() {
+        
+        XCTAssertTrue(TDD_NetworkImageHandler.imageWithResponse(nil, error: nil) == nil)
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. Write a simple implementation to make your test pass.
+
+`TDD_NetworkImageHandler.m`
+```
+#import "TDD_NetworkImageHandler.h"
+
+@implementation TDD_NetworkImageHandler
+
+@end
+
+@implementation TDD_NetworkImageHandler (Image)
+
++ (id)imageWithResponse:(TDD_NetworkResponse *)response error:(NSError *__autoreleasing *)error {
+    
+    return 0;
+    
+}
+
+@end
+```
+
+Command-U. Test passes. Let's put a little thought to how our class is going to function. We want to take our network response and determine if valid data exists. That is the job of our data handler. If that data exists, we want to create an image out of that data. It looks like we can use the existing functionality of the `UIImage` class to serialize an image from data. Let's start by confirming that our image handler is speaking correctly to its data handler. We will use the dependency-injection techniques again for this task. Let's start by creating a protocol that we expect our data handler class to conform to.
+
+`TDD_NetworkImageHandler.h`
+```
+@protocol TDD_NetworkImageHandler_DataHandlerType <NSObject>
+
++ (NSData *)dataWithResponse:(TDD_NetworkResponse *)response error:(NSError *__autoreleasing*)error;
+
+@end
+```
+
+We will add a class method for our image handler to return the data handler class it will be using.
+
+`TDD_NetworkImageHandler.h`
+```
+@interface TDD_NetworkImageHandler (Class)
+
++ (Class <TDD_NetworkImageHandler_DataHandlerType>)dataHandlerClass;
+
+@end
+```
+
+Let's write the test for what we expect this method to return.
+
+`NetworkImageHandlerTestCase.swift`
+```
+extension NetworkImageHandlerTestCase {
+    
+    func testClass() {
+        
+        XCTAssertTrue(TDD_NetworkImageHandler.dataHandlerClass()! === TDD_NetworkDataHandler.self)
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. Let's write a method implementation that will pass this test.
+
+`TDD_NetworkImageHandler.m`
+```
+@implementation TDD_NetworkImageHandler (Class)
+
++ (Class <TDD_NetworkImageHandler_DataHandlerType>)dataHandlerClass {
+    
+    return [TDD_NetworkDataHandler class];
+    
+}
+
+@end
+```
+
+Command-U. Test passes. Our production image handler will be speaking to our production data handler. Let's create a data handler test-double for our testing purposes.
+
+`NetworkImageHandlerTestCase.swift`
+```
+extension TDD_NetworkDataHandler: TDD_NetworkImageHandler_DataHandlerType {
+    
+    
+    
+}
+
+var NetworkImageHandler_DataHandlerTestDouble_Data: NSData?
+
+var NetworkImageHandler_DataHandlerTestDouble_Error: NSError?
+
+var NetworkImageHandler_DataHandlerTestDouble_Response: TDD_NetworkResponse?
+
+final class NetworkImageHandler_DataHandlerTestDouble: NSObject, TDD_NetworkImageHandler_DataHandlerType {
+    
+    class func dataWithResponse(response: TDD_NetworkResponse, error: NSErrorPointer) -> NSData? {
+        
+        NetworkImageHandler_DataHandlerTestDouble_Response = response
+        
+        if error != nil {
+            
+            error.memory = NetworkImageHandler_DataHandlerTestDouble_Error
+            
+        }
+        
+        return NetworkImageHandler_DataHandlerTestDouble_Data
+        
+    }
+    
+}
+```
+
+This should look familiar. We are creating a simple class that conforms to the protocol we defined. The only job that class performs is to hold a reference to the objects that our function was called with and the object our function returns. Let's create a subclass of our image handler class that we will use for testing. This new subclass will use our data handler test-double.
+
+`NetworkImageHandlerTestCase.swift`
+```
+final class NetworkImageHandlerTestDouble: TDD_NetworkImageHandler {
+    
+    override class func dataHandlerClass() -> AnyClass {
+        
+        return NetworkImageHandler_DataHandlerTestDouble.self
+        
+    }
+    
+}
+```
+
+We can now make use of a test against this test-double. Let's start with renaming `test` to `testError`. We will test for the case when no valid data is returned by our data handler.
+
+```
+final class NetworkImageHandlerTestCase: XCTestCase {
+    
+    var error: NSError?
+    
+    lazy var response = TDD_NetworkResponse()
+    
+    override func tearDown() {
+        
+        NetworkImageHandler_DataHandlerTestDouble_Data = nil
+        
+        NetworkImageHandler_DataHandlerTestDouble_Error = nil
+        
+        NetworkImageHandler_DataHandlerTestDouble_Response = nil
+        
+    }
+    
+}
+
+extension NetworkImageHandlerTestCase {
+    
+    func testError() {
+        
+        NetworkImageHandler_DataHandlerTestDouble_Error = ErrorTestDouble()
+        
+        XCTAssertTrue(NetworkImageHandlerTestDouble.imageWithResponse(self.response, error: &self.error) == nil)
+        
+        XCTAssertTrue(NetworkImageHandler_DataHandlerTestDouble_Response! === self.response)
+        
+        XCTAssertTrue(self.error! === NetworkImageHandler_DataHandlerTestDouble_Error)
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. We need to write implementation code for our image handler to speak to our data handler.
+
+`TDD_NetworkImageHandler.m`
+```
++ (id)imageWithResponse:(TDD_NetworkResponse *)response error:(NSError *__autoreleasing *)error {
+    
+    [[self dataHandlerClass] dataWithResponse: response error: error];
+    
+    return 0;
+    
+}
+```
+
+Command-U. Test passes.
