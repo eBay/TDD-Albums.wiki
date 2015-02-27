@@ -274,3 +274,114 @@ Command-U. Test crashes. Write your implementation.
 ```
 
 Command-U. Your test passes. You have confirmed that your production image handler will speak to a production `UIImage`. Let's build a test-double image class that we will use for testing.
+
+`NetworkImageHandlerTestCase.swift`
+```
+extension UIImage: TDD_NetworkImageHandler_ImageType {
+    
+    
+    
+}
+
+final class NetworkImageHandler_ImageTestDouble: NSObject, TDD_NetworkImageHandler_ImageType {
+    
+    var data: NSData?
+    
+    var scale: CGFloat?
+    
+    convenience init(data: NSData, scale: CGFloat) {
+        
+        self.init()
+        
+        self.data = data
+        
+        self.scale = scale
+        
+    }
+    
+}
+```
+
+Remember, all we are concerned about is proving that our image handler is speaking to this class correctly. We do not need to replication the image serialization logic that comes with `UIImage`. Update your image handler testing subclass to use this new test-double image class.
+
+`NetworkImageHandlerTestCase.swift`
+```
+final class NetworkImageHandlerTestDouble: TDD_NetworkImageHandler {
+    
+    override class func dataHandlerClass() -> AnyClass {
+        
+        return NetworkImageHandler_DataHandlerTestDouble.self
+        
+    }
+    
+    override class func imageClass() -> AnyClass {
+        
+        return NetworkImageHandler_ImageTestDouble.self
+        
+    }
+    
+}
+```
+
+We can now write the test for our image serialization. Let's simulate a network response with valid data.
+
+`NetworkImageHandlerTestCase.swift`
+```
+    func testSuccess() {
+        
+        NetworkImageHandler_DataHandlerTestDouble_Data = DataTestDouble()
+        
+        NetworkImageHandler_DataHandlerTestDouble_Error = ErrorTestDouble()
+        
+        NetworkImageHandlerTestDouble.imageWithResponse(self.response, error: &self.error)
+        
+        XCTAssertTrue(NetworkImageHandler_DataHandlerTestDouble_Response! === self.response)
+        
+        XCTAssertTrue(self.error! === NetworkImageHandler_DataHandlerTestDouble_Error)
+        
+    }
+```
+
+Command-U. This test passes. Let's add two tests to check for the data passed to our image class.
+
+`NetworkImageHandlerTestCase.swift`
+```
+    func testSuccess() {
+        
+        NetworkImageHandler_DataHandlerTestDouble_Data = DataTestDouble()
+        
+        NetworkImageHandler_DataHandlerTestDouble_Error = ErrorTestDouble()
+        
+        let image = (NetworkImageHandlerTestDouble.imageWithResponse(self.response, error: &self.error) as! NetworkImageHandler_ImageTestDouble)
+        
+        XCTAssertTrue(image.data! === NetworkImageHandler_DataHandlerTestDouble_Data)
+        
+        XCTAssertTrue(image.scale == 0)
+        
+        XCTAssertTrue(NetworkImageHandler_DataHandlerTestDouble_Response! === self.response)
+        
+        XCTAssertTrue(self.error! === NetworkImageHandler_DataHandlerTestDouble_Error)
+        
+    }
+```
+
+Command-U. Our test crashes because we did not create a new image instance. Let's fix our implementation.
+
+`TDD_NetworkImageHandler.m`
+```
++ (id)imageWithResponse:(TDD_NetworkResponse *)response error:(NSError *__autoreleasing *)error {
+    
+    NSData *data = [[self dataHandlerClass] dataWithResponse: response error: error];
+    
+    if (data) {
+        
+        return [[[self imageClass] alloc] initWithData: data scale: 0];
+        
+    }
+    
+    return 0;
+    
+}
+```
+
+Command-U. Our test passes.
