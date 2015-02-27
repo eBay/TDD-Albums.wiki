@@ -2,6 +2,8 @@ Our next task is to create a class that will serialize a network response to `UI
 
 `TDD_NetworkImageHandler.h`
 ```
+@import UIKit;
+
 #import "TDD_NetworkDataHandler.h"
 
 @interface TDD_NetworkImageHandler: NSObject
@@ -212,4 +214,63 @@ Command-U. Test crashes. We need to write implementation code for our image hand
 }
 ```
 
-Command-U. Test passes.
+Command-U. Test passes. Our next step is to pass our valid data to `UIImage` for serialization. Remember our principle of dependency-injection. We do not need to pass data to a production `UIImage` class for testing. We will create a test-double class and test that we are speaking to this test-double correctly. Let's define a protocol with the methods we need from `UIImage`.
+
+`TDD_NetworkImageHandler.h`
+```
+@protocol TDD_NetworkImageHandler_ImageType <NSObject>
+
++ (id <TDD_NetworkImageHandler_ImageType>)alloc;
+
+- (id <TDD_NetworkImageHandler_ImageType>)initWithData:(NSData *)data scale:(CGFloat)scale;
+
+@end
+```
+
+Define a class method to return the image class our image handler class is speaking to.
+
+TDD_NetworkImageHandler.h`
+```
+@interface TDD_NetworkImageHandler (Class)
+
++ (Class <TDD_NetworkImageHandler_DataHandlerType>)dataHandlerClass;
++ (Class <TDD_NetworkImageHandler_ImageType>)imageClass;
+
+@end
+```
+
+Write your test for the behavior you expect from your production image handler.
+
+`NetworkImageHandlerTestCase.swift`
+```
+    func testClass() {
+        
+        XCTAssertTrue(TDD_NetworkImageHandler.dataHandlerClass()! === TDD_NetworkDataHandler.self)
+        
+        XCTAssertTrue(TDD_NetworkImageHandler.imageClass()! === UIImage.self)
+        
+    }
+```
+
+Command-U. Test crashes. Write your implementation.
+
+`TDD_NetworkImageHandler.m`
+```
+@implementation TDD_NetworkImageHandler (Class)
+
++ (Class <TDD_NetworkImageHandler_DataHandlerType>)dataHandlerClass {
+    
+    return [TDD_NetworkDataHandler class];
+    
+}
+
++ (Class <TDD_NetworkImageHandler_ImageType>)imageClass {
+    
+    return [UIImage class];
+    
+}
+
+@end
+```
+
+Command-U. Your test passes. You have confirmed that your production image handler will speak to a production `UIImage`. Let's build a test-double image class that we will use for testing.
