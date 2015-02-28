@@ -452,3 +452,72 @@ Command-U. Test fails. The completion handler is `nil` when we try to use it. Le
 Command-U. Test passes! Let's pause for a moment to see what we have. We started with the assumption that `NSURLSession` and `NSURLSessionConfiguration` behave properly. We then prove that our class is communicating correctly to those Cocoa classes. We are then confident that our class will behave correctly. We are building a networking stack without communicating across our network. This abstracts away all the nondeterministic realities of dealing with network activity and gives us something deterministic, fast, and simple.
 
 > Our library class is about 40 lines of code. Our test case class is almost 160 lines of code, including test-double classes. This is OK. Remember that our test code is not linked against our library target. We do not have to worry about our test code bulking up our final product. We might have written a lot of test code, but it serves to clearly document exactly what kind of behavior we expect from this library class.
+
+Our final goal with networking is to load objects for our user-interface. That implies that we will need to work on the main queue. This class is a handy place to make that happen. Let's create a new test-double class to prove that we are calling our completion handler on the main queue. We will start with a new protocol.
+
+`TDD_NetworkSession.h`
+```
+@protocol TDD_NetworkSession_QueueType <NSObject>
+
++ (id <TDD_NetworkSession_QueueType>)mainQueue;
+
+- (void)addOperationWithBlock:(dispatch_block_t)block;
+
+@end
+
+@interface TDD_NetworkSession (Class)
+
++ (Class <TDD_NetworkSession_ConfigurationType>)configurationClass;
++ (Class <TDD_NetworkSession_QueueType>)queueClass;
++ (Class <TDD_NetworkSession_SessionType>)sessionClass;
+
+@end
+```
+
+Write a failing test.
+
+`NetworkSessionTestCase.swift`
+```
+extension NetworkSessionTestCase {
+    
+    func testClass() {
+        
+        XCTAssertTrue(TDD_NetworkSession.configurationClass()! === NSURLSessionConfiguration.self)
+        
+        XCTAssertTrue(TDD_NetworkSession.queueClass()! === NSOperationQueue.self)
+        
+        XCTAssertTrue(TDD_NetworkSession.sessionClass()! === NSURLSession.self)
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. Write the implementation.
+
+`TDD_NetworkSession.m`
+```
+@implementation TDD_NetworkSession (Class)
+
++ (Class <TDD_NetworkSession_ConfigurationType>)configurationClass {
+    
+    return [NSURLSessionConfiguration class];
+    
+}
+
++ (Class <TDD_NetworkSession_QueueType>)queueClass {
+    
+    return [NSOperationQueue class];
+    
+}
+
++ (Class <TDD_NetworkSession_SessionType>)sessionClass {
+    
+    return [NSURLSession class];
+    
+}
+
+@end
+```
+
+Command-U. Test passes.
