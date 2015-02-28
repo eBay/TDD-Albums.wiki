@@ -275,7 +275,7 @@ final class NetworkSessionTestDouble: TDD_NetworkSession {
 }
 ```
 
-It's time to return to our original test. Let's add some details that we expect our session class to follow.
+It's time to return to our original test. Let's add some details that we expect our session class to follow. We will add a helper method to group a series of tests together.
 
 `NetworkSessionTestCase.swift`
 ```
@@ -298,4 +298,63 @@ final class NetworkSessionTestCase: XCTestCase {
     }
     
 }
+
+extension NetworkSessionTestCase {
+    
+    func assertSession() {
+        
+        XCTAssertTrue(NetworkSession_SessionTestDouble_Configuration! === NetworkSession_ConfigurationTestDouble_EphemeralSessionConfiguration)
+        
+        XCTAssertTrue(NetworkSession_SessionTestDouble_Delegate == nil)
+        
+        XCTAssertTrue(NetworkSession_SessionTestDouble_DelegateQueue == nil)
+        
+        XCTAssertTrue(self.task! === NetworkSession_SessionTestDouble_Session.dataTask)
+        
+        XCTAssertTrue(NetworkSession_SessionTestDouble_Session.request! === self.request)
+        
+    }
+    
+    func testTask() {
+        
+        self.task = self.session.taskWithRequest(self.request) {(data, response, error) in
+            
+            
+            
+        }
+        
+        self.assertSession()
+        
+    }
+    
+}
 ```
+
+Command-U. Test crashes. Let's work on some implementation code to make this test pass.
+
+`TDD_NetworkSession.m`
+```
+@implementation TDD_NetworkSession
+
+- (id <TDD_NetworkSession_SessionType>)session {
+    
+    id <TDD_NetworkSession_ConfigurationType> ephemeralSessionConfiguration = [[[self class] configurationClass] ephemeralSessionConfiguration];
+    
+    return [[[self class] sessionClass] sessionWithConfiguration: ephemeralSessionConfiguration delegate: 0 delegateQueue: 0];
+    
+}
+
+@end
+
+@implementation TDD_NetworkSession (Task)
+
+- (id)taskWithRequest:(NSURLRequest *)request completionHandler:(TDD_NetworkSession_CompletionHandler)completionHandler {
+    
+    return [[self session] dataTaskWithRequest: request completionHandler: 0];
+    
+}
+
+@end
+```
+
+Command-U. Test passes. It looks like our class is making correct use of `NSURLSessionConfiguration` to create a `NSURLSession`.
