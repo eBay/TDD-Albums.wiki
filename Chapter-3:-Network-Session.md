@@ -520,4 +520,146 @@ Command-U. Test crashes. Write the implementation.
 @end
 ```
 
+Command-U. Test passes. Let's make a simple test-double class based on this protocol.
+
+`NetworkSessionTestCase.swift`
+```
+let NetworkSession_QueueTestDouble_MainQueue = NetworkSession_QueueTestDouble()
+
+final class NetworkSession_QueueTestDouble: NSObject, TDD_NetworkSession_QueueType {
+    
+    var block: dispatch_block_t?
+    
+    class func mainQueue() -> TDD_NetworkSession_QueueType {
+        
+        return NetworkSession_QueueTestDouble_MainQueue
+        
+    }
+    
+    func addOperationWithBlock(block: dispatch_block_t) {
+        
+        self.block = block
+        
+    }
+    
+}
+
+final class NetworkSessionTestDouble: TDD_NetworkSession {
+    
+    override class func configurationClass() -> AnyClass {
+        
+        return NetworkSession_ConfigurationTestDouble.self
+        
+    }
+    
+    override class func queueClass() -> AnyClass {
+        
+        return NetworkSession_QueueTestDouble.self
+        
+    }
+    
+    override class func sessionClass() -> AnyClass {
+        
+        return NetworkSession_SessionTestDouble.self
+        
+    }
+    
+}
+```
+
+Let's write a test to prove that our main queue is responsible for calling our completion handler.
+
+```
+    func assertQueue() {
+        
+        NetworkSession_QueueTestDouble_MainQueue.block!()
+        
+    }
+
+    func testTask() {
+        
+        var didAssertData = false
+        
+        self.task = self.session.taskWithRequest(self.request) {(data, response, error) in
+            
+            self.assertData(data, response: response, error: error)
+            
+            didAssertData = true
+            
+        }
+        
+        self.assertSession()
+        
+        self.assertQueue()
+        
+        XCTAssertTrue(didAssertData)
+        
+    }
+```
+
+Command-U. Test crashes. The test-double has no block to fire. There is a subtle issue working here that we will soon see. Let's start by writing the dumbest library code we can think of to make this test pass.
+
+`TDD_NetworkSession.m`
+```
+- (id)taskWithRequest:(NSURLRequest *)request completionHandler:(TDD_NetworkSession_CompletionHandler)completionHandler {
+    
+    [[[[self class] queueClass] mainQueue] addOperationWithBlock: ^void (void) {
+        
+        
+        
+    }];
+    
+    return [[self session] dataTaskWithRequest: request completionHandler: completionHandler];
+    
+}
+```
+
+This code makes our test pass, but is clearly not correct. Let's look at our test a little more closely. We want to make our test explicit about the context we expect our completion handler to fire.
+
+`NetworkSessionTestCase.swift`
+```
+    func testTask() {
+        
+        var didAssertData = false
+        
+        self.task = self.session.taskWithRequest(self.request) {(data, response, error) in
+            
+            self.assertData(data, response: response, error: error)
+            
+            didAssertData = true
+            
+        }
+        
+        self.assertSession()
+        
+        XCTAssertTrue(didAssertData == false)
+        
+        self.assertQueue()
+        
+        XCTAssertTrue(didAssertData)
+        
+    }
+```
+
+Command-U. Test fails. Our test tries to prove that our completion handler is not firing until after the main queue has fired. Let's fix our implementation.
+
+`TDD_NetworkSession.m`
+```
+- (id)taskWithRequest:(NSURLRequest *)request completionHandler:(TDD_NetworkSession_CompletionHandler)completionHandler {
+    
+    TDD_NetworkSession *__weak weakSelf = self;
+    
+    return [[self session] dataTaskWithRequest: request completionHandler: ^void (NSData *data, NSURLResponse *response, NSError *error) {
+        
+        [[[[weakSelf class] queueClass] mainQueue] addOperationWithBlock: ^void (void) {
+            
+            completionHandler(data, response, error);
+            
+        }];
+        
+    }];
+    
+}
+```
+
 Command-U. Test passes.
