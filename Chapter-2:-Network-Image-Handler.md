@@ -237,13 +237,13 @@ Write your test for the behavior you expect from your production image handler.
 
 `NetworkImageHandlerTestCase.swift`
 ```
-    func testClass() {
-        
-        XCTAssert(TDD_NetworkImageHandler.dataHandlerClass()! === TDD_NetworkDataHandler.self)
-        
-        XCTAssert(TDD_NetworkImageHandler.imageClass()! === UIImage.self)
-        
-    }
+func testClass() {
+    
+    XCTAssert(TDD_NetworkImageHandler.dataHandlerClass()! === TDD_NetworkDataHandler.self)
+    
+    XCTAssert(TDD_NetworkImageHandler.imageClass()! === UIImage.self)
+    
+}
 ```
 
 Command-U. Test crashes. Write your implementation.
@@ -315,42 +315,42 @@ We can now write the test for our image serialization. Let's simulate a network 
 
 `NetworkImageHandlerTestCase.swift`
 ```
-    func testSuccess() {
-        
-        NetworkImageHandler_DataHandlerTestDouble_Data = DataTestDouble()
-        
-        NetworkImageHandler_DataHandlerTestDouble_Error = ErrorTestDouble()
-        
-        NetworkImageHandlerTestDouble.imageWithResponse(self.response, error: &self.error)
-        
-        XCTAssert(NetworkImageHandler_DataHandlerTestDouble_Response! === self.response)
-        
-        XCTAssert(self.error! === NetworkImageHandler_DataHandlerTestDouble_Error)
-        
-    }
+func testSuccess() {
+    
+    NetworkImageHandler_DataHandlerTestDouble_Data = DataTestDouble()
+    
+    NetworkImageHandler_DataHandlerTestDouble_Error = ErrorTestDouble()
+    
+    NetworkImageHandlerTestDouble.imageWithResponse(self.response, error: &self.error)
+    
+    XCTAssert(NetworkImageHandler_DataHandlerTestDouble_Response! === self.response)
+    
+    XCTAssert(self.error! === NetworkImageHandler_DataHandlerTestDouble_Error)
+    
+}
 ```
 
 Command-U. This test passes. Let's add two tests to check for the data passed to our image class.
 
 `NetworkImageHandlerTestCase.swift`
 ```
-    func testSuccess() {
-        
-        NetworkImageHandler_DataHandlerTestDouble_Data = DataTestDouble()
-        
-        NetworkImageHandler_DataHandlerTestDouble_Error = ErrorTestDouble()
-        
-        let image = (NetworkImageHandlerTestDouble.imageWithResponse(self.response, error: &self.error) as! NetworkImageHandler_ImageTestDouble)
-        
-        XCTAssert(image.data! === NetworkImageHandler_DataHandlerTestDouble_Data)
-        
-        XCTAssert(image.scale == 0)
-        
-        XCTAssert(NetworkImageHandler_DataHandlerTestDouble_Response! === self.response)
-        
-        XCTAssert(self.error! === NetworkImageHandler_DataHandlerTestDouble_Error)
-        
-    }
+func testSuccess() {
+    
+    NetworkImageHandler_DataHandlerTestDouble_Data = DataTestDouble()
+    
+    NetworkImageHandler_DataHandlerTestDouble_Error = ErrorTestDouble()
+    
+    let image = (NetworkImageHandlerTestDouble.imageWithResponse(self.response, error: &self.error) as! NetworkImageHandler_ImageTestDouble)
+    
+    XCTAssert(image.data! === NetworkImageHandler_DataHandlerTestDouble_Data)
+    
+    XCTAssert(image.scale == 0)
+    
+    XCTAssert(NetworkImageHandler_DataHandlerTestDouble_Response! === self.response)
+    
+    XCTAssert(self.error! === NetworkImageHandler_DataHandlerTestDouble_Error)
+    
+}
 ```
 
 Command-U. Our test crashes because we did not create a new image instance. Let's fix our implementation.
@@ -402,15 +402,15 @@ Write your failing test.
 
 `NetworkImageHandlerTestCase.swift`
 ```
-    func testClass() {
-        
-        XCTAssert(TDD_NetworkImageHandler.dataHandlerClass()! === TDD_NetworkDataHandler.self)
-        
-        XCTAssert(TDD_NetworkImageHandler.imageClass()! === UIImage.self)
-        
-        XCTAssert(TDD_NetworkImageHandler.screenClass()! === UIScreen.self)
-        
-    }
+func testClass() {
+    
+    XCTAssert(TDD_NetworkImageHandler.dataHandlerClass()! === TDD_NetworkDataHandler.self)
+    
+    XCTAssert(TDD_NetworkImageHandler.imageClass()! === UIImage.self)
+    
+    XCTAssert(TDD_NetworkImageHandler.screenClass()! === UIScreen.self)
+    
+}
 ```
 
 Command-U. Test crashes. Write the implementation code to make your test pass.
@@ -492,23 +492,23 @@ Let's go back to `testSuccess` and test for the correct scale being passed to ou
 
 `NetworkImageHandlerTestCase.swift`
 ```
-    func testSuccess() {
-        
-        NetworkImageHandler_DataHandlerTestDouble_Data = DataTestDouble()
-        
-        NetworkImageHandler_DataHandlerTestDouble_Error = ErrorTestDouble()
-        
-        let image = (NetworkImageHandlerTestDouble.imageWithResponse(self.response, error: &self.error) as! NetworkImageHandler_ImageTestDouble)
-        
-        XCTAssert(image.data! === NetworkImageHandler_DataHandlerTestDouble_Data)
-        
-        XCTAssert(image.scale == 3.14)
-        
-        XCTAssert(NetworkImageHandler_DataHandlerTestDouble_Response! === self.response)
-        
-        XCTAssert(self.error! === NetworkImageHandler_DataHandlerTestDouble_Error)
-        
-    }
+func testSuccess() {
+    
+    NetworkImageHandler_DataHandlerTestDouble_Data = DataTestDouble()
+    
+    NetworkImageHandler_DataHandlerTestDouble_Error = ErrorTestDouble()
+    
+    let image = (NetworkImageHandlerTestDouble.imageWithResponse(self.response, error: &self.error) as! NetworkImageHandler_ImageTestDouble)
+    
+    XCTAssert(image.data! === NetworkImageHandler_DataHandlerTestDouble_Data)
+    
+    XCTAssert(image.scale == 3.14)
+    
+    XCTAssert(NetworkImageHandler_DataHandlerTestDouble_Response! === self.response)
+    
+    XCTAssert(self.error! === NetworkImageHandler_DataHandlerTestDouble_Error)
+    
+}
 ```
 
 Command-U. Test fails. Let's write the implementation code to query the scale value from our screen class.
