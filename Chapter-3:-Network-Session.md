@@ -246,6 +246,16 @@ final class NetworkSessionTestCase: XCTestCase {
     
     lazy var session = NetworkSessionTestDouble()
     
+    override func tearDown() {
+        
+        NetworkSession_SessionTestDouble_Configuration = nil
+        
+        NetworkSession_SessionTestDouble_Delegate = nil
+        
+        NetworkSession_SessionTestDouble_DelegateQueue = nil
+        
+    }
+    
 }
 
 final class NetworkSessionTestDouble: TDD_NetworkSession {
@@ -259,6 +269,31 @@ final class NetworkSessionTestDouble: TDD_NetworkSession {
     override class func sessionClass() -> AnyClass {
         
         return NetworkSession_SessionTestDouble.self
+        
+    }
+    
+}
+```
+
+It's time to return to our original test. Let's add some details that we expect our session class to follow.
+
+`NetworkSessionTestCase.swift`
+```
+final class NetworkSessionTestCase: XCTestCase {
+    
+    lazy var request = RequestTestDouble()
+    
+    lazy var session = NetworkSessionTestDouble()
+    
+    var task: AnyObject?
+    
+    override func tearDown() {
+        
+        NetworkSession_SessionTestDouble_Configuration = nil
+        
+        NetworkSession_SessionTestDouble_Delegate = nil
+        
+        NetworkSession_SessionTestDouble_DelegateQueue = nil
         
     }
     
