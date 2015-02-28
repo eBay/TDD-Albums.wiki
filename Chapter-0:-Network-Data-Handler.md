@@ -304,21 +304,21 @@ Now, let's construct a new test for how we expect our data handler to deal with 
 
 `NetworkDataHandlerTestCase.swift
 ```
-    func testDataErrorWithUnderlyingError() {
-        
-        self.response.error = ErrorTestDouble()
-        
-        self.response.response = ResponseTestDouble()
-        
-        XCTAssert(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
-        
-        XCTAssert(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
-        
-        XCTAssert(self.error!.code == TDD_NetworkDataHandler_DataError)
-        
-        XCTAssert(self.error!.userInfo![NSUnderlyingErrorKey]! === self.response.error)
-        
-    }
+func testDataErrorWithUnderlyingError() {
+    
+    self.response.error = ErrorTestDouble()
+    
+    self.response.response = ResponseTestDouble()
+    
+    XCTAssert(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
+    
+    XCTAssert(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
+    
+    XCTAssert(self.error!.code == TDD_NetworkDataHandler_DataError)
+    
+    XCTAssert(self.error!.userInfo![NSUnderlyingErrorKey]! === self.response.error)
+    
+}
 ```
 
 Command-U. Your test should fail. It looks like the error code being returned is not equal to `TDD_NetworkDataHandler_DataError`. It should be clear why this is happening. Our data handler is only returning one type of error. The status of the response is not being considered. Let's work on this and make our test pass. When the status code is 200, we want our new branch of code to execute. When the status code is not 200, we want our original code to execute.
@@ -397,19 +397,19 @@ You might notice a problem we saw before. Let's write a new test to see what tha
 
 `NetworkDataHandlerTestCase`
 ```
-    func testDataError() {
-        
-        self.response.response = ResponseTestDouble()
-        
-        XCTAssert(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
-        
-        XCTAssert(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
-        
-        XCTAssert(self.error!.code == TDD_NetworkDataHandler_DataError)
-        
-        XCTAssert(self.error!.userInfo![NSUnderlyingErrorKey] == nil)
-        
-    }
+func testDataError() {
+    
+    self.response.response = ResponseTestDouble()
+    
+    XCTAssert(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
+    
+    XCTAssert(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
+    
+    XCTAssert(self.error!.code == TDD_NetworkDataHandler_DataError)
+    
+    XCTAssert(self.error!.userInfo![NSUnderlyingErrorKey] == nil)
+    
+}
 ```
 
 Command-U. Test crashes. We remember how to fix this. We need to check if the network error is nil before we try to build a dictionary literal.
@@ -456,17 +456,17 @@ Command-U. That test will now pass. Let's try to solve the final network scenari
 
 `NetworkDataHandlerTestCase.swift`
 ```
-    func testSuccess() {
-        
-        self.response.data = DataTestDouble()
-        
-        self.response.response = ResponseTestDouble()
-        
-        XCTAssert(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error)! === self.response.data)
-        
-        XCTAssert(self.error == nil)
-        
-    }
+func testSuccess() {
+    
+    self.response.data = DataTestDouble()
+    
+    self.response.response = ResponseTestDouble()
+    
+    XCTAssert(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error)! === self.response.data)
+    
+    XCTAssert(self.error == nil)
+    
+}
 ```
 
 This time, we want to test that the data returned from our data handler is the same data object that was originally returned by our network. We also want to make sure that our data handler is not generating an error object.
