@@ -570,31 +570,31 @@ final class NetworkSessionTestDouble: TDD_NetworkSession {
 Let's write a test to prove that our main queue is responsible for calling our completion handler.
 
 ```
-    func assertQueue() {
-        
-        NetworkSession_QueueTestDouble_MainQueue.block!()
-        
-    }
+func assertQueue() {
+    
+    NetworkSession_QueueTestDouble_MainQueue.block!()
+    
+}
 
-    func testTask() {
+func testTask() {
+    
+    var didAssertData = false
+    
+    self.task = self.session.taskWithRequest(self.request) {(data, response, error) in
         
-        var didAssertData = false
+        self.assertData(data, response: response, error: error)
         
-        self.task = self.session.taskWithRequest(self.request) {(data, response, error) in
-            
-            self.assertData(data, response: response, error: error)
-            
-            didAssertData = true
-            
-        }
-        
-        self.assertSession()
-        
-        self.assertQueue()
-        
-        XCTAssert(didAssertData)
+        didAssertData = true
         
     }
+    
+    self.assertSession()
+    
+    self.assertQueue()
+    
+    XCTAssert(didAssertData)
+    
+}
 ```
 
 Command-U. Test crashes. The test-double has no block to fire. There is a subtle issue working here that we will soon see. Let's start by writing the dumbest library code we can think of to make this test pass.
@@ -618,27 +618,27 @@ This code makes our test pass, but is clearly not correct. Let's look at our tes
 
 `NetworkSessionTestCase.swift`
 ```
-    func testTask() {
+func testTask() {
+    
+    var didAssertData = false
+    
+    self.task = self.session.taskWithRequest(self.request) {(data, response, error) in
         
-        var didAssertData = false
+        self.assertData(data, response: response, error: error)
         
-        self.task = self.session.taskWithRequest(self.request) {(data, response, error) in
-            
-            self.assertData(data, response: response, error: error)
-            
-            didAssertData = true
-            
-        }
-        
-        self.assertSession()
-        
-        XCTAssert(didAssertData == false)
-        
-        self.assertQueue()
-        
-        XCTAssert(didAssertData)
+        didAssertData = true
         
     }
+    
+    self.assertSession()
+    
+    XCTAssert(didAssertData == false)
+    
+    self.assertQueue()
+    
+    XCTAssert(didAssertData)
+    
+}
 ```
 
 Command-U. Test fails. Our test tries to prove that our completion handler is not firing until after the main queue has fired. Let's fix our implementation.
