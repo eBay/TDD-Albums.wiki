@@ -33,7 +33,7 @@ extension NetworkJSONHandlerTestCase {
     
     func test() {
         
-        XCTAssertTrue(TDD_NetworkJSONHandler.jsonWithResponse(nil, error: nil) == nil)
+        XCTAssert(TDD_NetworkJSONHandler.jsonWithResponse(nil, error: nil) == nil)
         
     }
     
@@ -97,7 +97,7 @@ extension NetworkJSONHandlerTestCase {
     
     func testClass() {
         
-        XCTAssertTrue(TDD_NetworkJSONHandler.dataHandlerClass()! === TDD_NetworkDataHandler.self)
+        XCTAssert(TDD_NetworkJSONHandler.dataHandlerClass()! === TDD_NetworkDataHandler.self)
         
     }
     
@@ -206,11 +206,11 @@ extension NetworkJSONHandlerTestCase {
         
         NetworkJSONHandler_DataHandlerTestDouble_Error = ErrorTestDouble()
         
-        XCTAssertTrue(NetworkJSONHandlerTestDouble.jsonWithResponse(self.response, error: &self.error) == nil)
+        XCTAssert(NetworkJSONHandlerTestDouble.jsonWithResponse(self.response, error: &self.error) == nil)
         
-        XCTAssertTrue(NetworkJSONHandler_DataHandlerTestDouble_Response! === self.response)
+        XCTAssert(NetworkJSONHandler_DataHandlerTestDouble_Response! === self.response)
         
-        XCTAssertTrue(self.error! === NetworkJSONHandler_DataHandlerTestDouble_Error)
+        XCTAssert(self.error! === NetworkJSONHandler_DataHandlerTestDouble_Error)
         
     }
     
@@ -269,9 +269,9 @@ It's time to write our failing test. We expect this method to return `NSJSONSeri
 ```
     func testClass() {
         
-        XCTAssertTrue(TDD_NetworkJSONHandler.dataHandlerClass()! === TDD_NetworkDataHandler.self)
+        XCTAssert(TDD_NetworkJSONHandler.dataHandlerClass()! === TDD_NetworkDataHandler.self)
         
-        XCTAssertTrue(TDD_NetworkJSONHandler.jsonSerializationClass()! === NSJSONSerialization.self)
+        XCTAssert(TDD_NetworkJSONHandler.jsonSerializationClass()! === NSJSONSerialization.self)
         
     }
 ```
@@ -402,11 +402,11 @@ extension NetworkJSONHandlerTestCase {
         
         NetworkJSONHandler_DataHandlerTestDouble_Error = ErrorTestDouble()
         
-        XCTAssertTrue(NetworkJSONHandlerTestDouble.jsonWithResponse(self.response, error: &self.error) == nil)
+        XCTAssert(NetworkJSONHandlerTestDouble.jsonWithResponse(self.response, error: &self.error) == nil)
         
-        XCTAssertTrue(NetworkJSONHandler_DataHandlerTestDouble_Response! === self.response)
+        XCTAssert(NetworkJSONHandler_DataHandlerTestDouble_Response! === self.response)
         
-        XCTAssertTrue(self.error! === NetworkJSONHandler_DataHandlerTestDouble_Error)
+        XCTAssert(self.error! === NetworkJSONHandler_DataHandlerTestDouble_Error)
         
     }
     
@@ -446,15 +446,15 @@ We will use the error object to prove that the error returned by our JSON handle
         
         NetworkJSONHandler_JSONSerializationTestDouble_Error = ErrorTestDouble()
         
-        XCTAssertTrue(NetworkJSONHandlerTestDouble.jsonWithResponse(self.response, error: &self.error)! === NetworkJSONHandler_JSONSerializationTestDouble_JSON)
+        XCTAssert(NetworkJSONHandlerTestDouble.jsonWithResponse(self.response, error: &self.error)! === NetworkJSONHandler_JSONSerializationTestDouble_JSON)
         
-        XCTAssertTrue(NetworkJSONHandler_JSONSerializationTestDouble_Data! === NetworkJSONHandler_DataHandlerTestDouble_Data)
+        XCTAssert(NetworkJSONHandler_JSONSerializationTestDouble_Data! === NetworkJSONHandler_DataHandlerTestDouble_Data)
         
-        XCTAssertTrue(NetworkJSONHandler_JSONSerializationTestDouble_Options!.rawValue == 0)
+        XCTAssert(NetworkJSONHandler_JSONSerializationTestDouble_Options!.rawValue == 0)
         
-        XCTAssertTrue(NetworkJSONHandler_DataHandlerTestDouble_Response! === self.response)
+        XCTAssert(NetworkJSONHandler_DataHandlerTestDouble_Response! === self.response)
         
-        XCTAssertTrue(self.error! === NetworkJSONHandler_JSONSerializationTestDouble_Error)
+        XCTAssert(self.error! === NetworkJSONHandler_JSONSerializationTestDouble_Error)
         
     }
 ```
