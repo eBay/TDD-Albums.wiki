@@ -73,7 +73,7 @@ extension NetworkDataHandlerTestCase {
     
     func test() {
         
-        XCTAssertTrue(TDD_NetworkDataHandler.dataWithResponse(nil, error: nil) == nil)
+        XCTAssert(TDD_NetworkDataHandler.dataWithResponse(nil, error: nil) == nil)
         
     }
     
@@ -109,7 +109,7 @@ Command-U. Your test should pass! This implementation is obviously not going to 
 
 Before discovering TDD, your first instinct might be to to start writing this code in `TDD_NetworkDataHandler`. Practicing TDD means that you write app code to make your test code pass. Your test code is what comes first. Let's stick with this approach and see how it works.
 
-> The `XCTAssertTrue` function will evaluate the expression passed and will fail your test when the value is false. There is actually a family of test functions that offer functionality for common tasks, like checking if two objects are equal. This tutorial is built strictly using `XCTAssertTrue`. This gives us a consistent approach for learning. There is also value in the clarity of being able to see, and control, exactly what is being tested.
+> The `XCTAssert` function will evaluate the expression passed and will fail your test when the value is false. There is actually a whole family of test functions that offer functionality for common tasks, like checking if two objects are equal. This tutorial is built strictly using `XCTAssert`. This gives us a consistent approach for learning. There is also value in the clarity of being able to see, and control, exactly what is being tested.
 
 There are going to be many places where we want to instantiate an empty set of data. There are going to be a few more repetitive tasks we do in our test code. Let's create some helper functions that will come in handy as we move along.
 
@@ -186,13 +186,13 @@ extension NetworkDataHandlerTestCase {
         
         self.response.error = ErrorTestDouble()
         
-        XCTAssertTrue(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
+        XCTAssert(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
         
-        XCTAssertTrue(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
+        XCTAssert(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
         
-        XCTAssertTrue(self.error!.code == TDD_NetworkDataHandler_ResponseError)
+        XCTAssert(self.error!.code == TDD_NetworkDataHandler_ResponseError)
         
-        XCTAssertTrue(self.error!.userInfo![NSUnderlyingErrorKey]! === self.response.error)
+        XCTAssert(self.error!.userInfo![NSUnderlyingErrorKey]! === self.response.error)
         
     }
     
@@ -234,13 +234,13 @@ extension NetworkDataHandlerTestCase {
     
     func testResponseError() {
         
-        XCTAssertTrue(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
+        XCTAssert(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
         
-        XCTAssertTrue(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
+        XCTAssert(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
         
-        XCTAssertTrue(self.error!.code == TDD_NetworkDataHandler_ResponseError)
+        XCTAssert(self.error!.code == TDD_NetworkDataHandler_ResponseError)
         
-        XCTAssertTrue(self.error!.userInfo![NSUnderlyingErrorKey] == nil)
+        XCTAssert(self.error!.userInfo![NSUnderlyingErrorKey] == nil)
         
     }
     
@@ -248,13 +248,13 @@ extension NetworkDataHandlerTestCase {
         
         self.response.error = ErrorTestDouble()
         
-        XCTAssertTrue(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
+        XCTAssert(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
         
-        XCTAssertTrue(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
+        XCTAssert(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
         
-        XCTAssertTrue(self.error!.code == TDD_NetworkDataHandler_ResponseError)
+        XCTAssert(self.error!.code == TDD_NetworkDataHandler_ResponseError)
         
-        XCTAssertTrue(self.error!.userInfo![NSUnderlyingErrorKey]! === self.response.error)
+        XCTAssert(self.error!.userInfo![NSUnderlyingErrorKey]! === self.response.error)
         
     }
     
@@ -310,13 +310,13 @@ Now, let's construct a new test for how we expect our data handler to deal with 
         
         self.response.response = ResponseTestDouble()
         
-        XCTAssertTrue(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
+        XCTAssert(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
         
-        XCTAssertTrue(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
+        XCTAssert(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
         
-        XCTAssertTrue(self.error!.code == TDD_NetworkDataHandler_DataError)
+        XCTAssert(self.error!.code == TDD_NetworkDataHandler_DataError)
         
-        XCTAssertTrue(self.error!.userInfo![NSUnderlyingErrorKey]! === self.response.error)
+        XCTAssert(self.error!.userInfo![NSUnderlyingErrorKey]! === self.response.error)
         
     }
 ```
@@ -401,13 +401,13 @@ You might notice a problem we saw before. Let's write a new test to see what tha
         
         self.response.response = ResponseTestDouble()
         
-        XCTAssertTrue(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
+        XCTAssert(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
         
-        XCTAssertTrue(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
+        XCTAssert(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
         
-        XCTAssertTrue(self.error!.code == TDD_NetworkDataHandler_DataError)
+        XCTAssert(self.error!.code == TDD_NetworkDataHandler_DataError)
         
-        XCTAssertTrue(self.error!.userInfo![NSUnderlyingErrorKey] == nil)
+        XCTAssert(self.error!.userInfo![NSUnderlyingErrorKey] == nil)
         
     }
 ```
@@ -462,9 +462,9 @@ Command-U. That test will now pass. Let's try to solve the final network scenari
         
         self.response.response = ResponseTestDouble()
         
-        XCTAssertTrue(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error)! === self.response.data)
+        XCTAssert(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error)! === self.response.data)
         
-        XCTAssertTrue(self.error == nil)
+        XCTAssert(self.error == nil)
         
     }
 ```
