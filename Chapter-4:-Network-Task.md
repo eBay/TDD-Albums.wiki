@@ -130,5 +130,63 @@ Command-U. Test passes. Let's write the test-double classes based on these proto
 
 `NetworkTaskTestCase.swift`
 ```
+final class NetworkTask_SessionTestDouble: NSObject, TDD_NetworkTask_SessionType {
+    
+    var completionHandler: TDD_NetworkSession_CompletionHandler?
+    
+    var didCancel = false
+    
+    var request: NSURLRequest?
+    
+    var task: NetworkTask_TaskTestDouble?
+    
+    func cancel() {
+        
+        self.didCancel = true
+        
+    }
+    
+    func taskWithRequest(request: NSURLRequest, completionHandler: TDD_NetworkSession_CompletionHandler) -> TDD_NetworkTask_TaskType {
+        
+        self.request = request
+        
+        self.completionHandler = completionHandler
+        
+        self.task = NetworkTask_TaskTestDouble()
+        
+        return self.task!
+        
+    }
+    
+}
 
+final class NetworkTask_TaskTestDouble: NSObject, TDD_NetworkTask_TaskType {
+    
+    var didCancel = false
+    
+    var didResume = false
+    
+    func cancel() {
+        
+        self.didCancel = true
+        
+    }
+    
+    func resume() {
+        
+        self.didResume = true
+        
+    }
+    
+}
+
+final class NetworkTaskTestDouble: TDD_NetworkTask {
+    
+    override class func sessionClass() -> AnyClass {
+        
+        return NetworkTask_SessionTestDouble.self
+        
+    }
+    
+}
 ```
