@@ -442,7 +442,7 @@ extension NetworkSessionTestCase {
 
 Command-U. Test fails. The completion handler is `nil` when we try to use it. Let's fix that.
 
-> The `didAssertData` boolean is a trap to prove to us that the completion handler fired when we expected it to. If the completion handler never fires, we might never know if the tests that executed in the completion handler failed. Adding the boolean is just a trick to make it extra clear that our completion handler fired.
+> The `didAssertData` boolean is a trap to prove to us that the completion handler fired when we expected it to. If the completion handler never fires, we might never know if the tests that executed in the completion handler failed. Adding the boolean is just a trick to make it extra clear that we had a chance to run these tests.
 
 `TDD_NetworkSession.m`
 ```
@@ -668,7 +668,7 @@ Command-U. Test fails. Our test tries to prove that our completion handler is no
 
 Command-U. Test passes. This exercise demonstrates an important point. Practicing TDD does not imply your code will be free of any bugs. Writing app code to pass your test code does not mean very much when your test code is testing for the wrong thing. You still have to be alert and rigorous when writing your test code.
 
-Let's take care of one more detail before we have this class finished. We'll add one more method to our class for canceling a network session after it has been created. Start by updating your `TDD_NetworkSession_SessionType` protocol to include the method we will use to cancel our `NSURLSession`.
+Let's take care of one more detail before we move on. We'll add a method to our class for canceling a network session after it has been created. Start by updating your `TDD_NetworkSession_SessionType` protocol to include the method we will use to cancel our `NSURLSession`.
 
 `TDD_NetworkSession.h`
 ```
@@ -807,7 +807,7 @@ func assertCancel() {
 }
 ```
 
-Command-U. Test fails. The trouble is that the `TDD_NetworkSession` is creating a new `NetworkSession_SessionTestDouble`. What `TDD_NetworkSession` should really be doing is canceling the same instance it used to request a task. We will update `TDD_NetworkSession` to keep a reference to this object.
+Command-U. Test fails. The trouble is that the `TDD_NetworkSession` is creating a new `NetworkSession_SessionTestDouble`. What `TDD_NetworkSession` should really be doing is canceling the same instance it used to request its task. We will update `TDD_NetworkSession` to keep a reference to this object.
 
 There are a few handy Objective-C macro functions we will use through this tutorial. Go ahead and attach these to your project.
 
