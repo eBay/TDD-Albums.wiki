@@ -291,4 +291,172 @@ Command-U. Test fails. We'll fix the implementation.
 @end
 ```
 
+Command-U. Test passes. Let's work on the completion handler. We want to test that the completion handler passed to our session object is correctly firing the completion handler passed to our task object.
+
+`NetworkTaskTestCase.swift`
+```
+final class NetworkTaskTestCase: XCTestCase {
+    
+    lazy var data = DataTestDouble()
+    
+    lazy var error = ErrorTestDouble()
+    
+    lazy var request = RequestTestDouble()
+    
+    lazy var response = ResponseTestDouble()
+    
+    lazy var task = NetworkTaskTestDouble()
+    
+    override func tearDown() {
+        
+        NetworkTask_SessionTestDouble_Self = nil
+        
+    }
+    
+}
+
+extension NetworkTaskTestCase {
+    
+    func assertData(data: NSData, response: NSURLResponse, error: NSError) {
+        
+        XCTAssert(data === self.data)
+        
+        XCTAssert(response === self.response)
+        
+        XCTAssert(error === self.error)
+        
+    }
+    
+    func assertSession() {
+        
+        XCTAssert(NetworkTask_SessionTestDouble_Self!.request! === self.request)
+        
+        XCTAssert(NetworkTask_SessionTestDouble_Self!.task!.didResume)
+        
+        NetworkTask_SessionTestDouble_Self!.completionHandler!(self.data, self.response, self.error)
+        
+    }
+    
+    func testStart() {
+        
+        var didAssertData = false
+        
+        self.task.startWithRequest(self.request) {(data, response, error) in
+            
+            self.assertData(data, response: response, error: error)
+            
+            didAssertData = true
+            
+        }
+        
+        self.assertSession()
+        
+        XCTAssert(didAssertData)
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. We'll work on the implementation.
+
+`TDD_NetworkTask.m`
+```
+@implementation TDD_NetworkTask (Start)
+
+- (void)startWithRequest:(NSURLRequest *)request completionHandler:(TDD_NetworkTask_CompletionHandler)completionHandler {
+    
+    [[[self session] taskWithRequest: request completionHandler: completionHandler] resume];
+    
+}
+
+@end
+```
+
+Command-U. Test passes. Let's think about how we expect this class to behave. We would like to be able to call `startWithRequest:completionHandler:` and have this object manage an `NSURLSessionTask` instance. What happens if we make another call to the ``startWithRequest:completionHandler:` method? A reasonable expectation would be that our class cancels the previous `NSURLSessionTask` and starts a new instance. Let's formalize this with a test.
+
+`NetworkTaskTestCase.swift`
+```
+extension NetworkTaskTestCase {
+    
+    func assertCancel() {
+        
+        let task = NetworkTask_SessionTestDouble_Self!.task!
+        
+        self.task.startWithRequest(nil, completionHandler: nil)
+        
+        XCTAssert(task.didCancel)
+        
+    }
+    
+    func testStart() {
+        
+        var didAssertData = false
+        
+        self.task.startWithRequest(self.request) {(data, response, error) in
+            
+            self.assertData(data, response: response, error: error)
+            
+            didAssertData = true
+            
+        }
+        
+        self.assertSession()
+        
+        XCTAssert(didAssertData)
+        
+        self.assertCancel()
+        
+    }
+    
+}
+```
+
+Command-U. Test fails. Let's work on some library code to pass this test. We'll need an instance variable to keep track of our task instance.
+
+`TDD_NetworkTask.m`
+```
+@interface TDD_NetworkTask ()
+
+@property (nonatomic, strong) id <TDD_NetworkTask_TaskType> task;
+
+@end
+
+@implementation TDD_NetworkTask
+
+- (id <TDD_NetworkTask_SessionType>)session {
+    
+    return [[[[self class] sessionClass] alloc] init];
+    
+}
+
+- (void)setTask:(id <TDD_NetworkTask_TaskType>)task {
+    
+    TDD_PropertySetter((self->_task), task, {
+        
+        [(self->_task) cancel];
+        
+    }, {
+        
+        [(self->_task) resume];
+        
+    });
+    
+}
+
+@end
+
+@implementation TDD_NetworkTask (Start)
+
+- (void)startWithRequest:(NSURLRequest *)request completionHandler:(TDD_NetworkTask_CompletionHandler)completionHandler {
+    
+    id <TDD_NetworkTask_TaskType> task = [[self session] taskWithRequest: request completionHandler: completionHandler];
+    
+    [self setTask: task];
+    
+}
+
+@end
+```
+
 Command-U. Test passes.
