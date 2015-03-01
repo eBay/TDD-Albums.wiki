@@ -534,4 +534,4 @@ Command-U. We are still failing one test. We need to keep a reference to the ses
 @end
 ```
 
-Command-U. Test passes!
+Command-U. Test passes! Our networking stack is really taking shape. Our next job is to join our task object together we the object handlers we started with. This will fetch a network response and serialize it to JSON.
