@@ -459,4 +459,77 @@ Command-U. Test fails. Let's work on some library code to pass this test. We'll 
 @end
 ```
 
-Command-U. Test passes.
+Command-U. Test passes. Let's add one more method to our task class. The session class we created has a public method to cancel the `NSURLSession`. We'll add a cancel method to our task. This gives both classes a public option to cancel the Cocoa networking that was requested.
+
+`TDD_NetworkTask.h`
+```
+@interface TDD_NetworkTask (Cancel)
+
+- (void)cancel;
+
+@end
+```
+
+Write a failing test.
+
+`NetworkTaskTestCase.swift`
+```
+extension NetworkTaskTestCase {
+    
+    func testCancel() {
+        
+        self.task.startWithRequest(nil, completionHandler: nil)
+        
+        let session = NetworkTask_SessionTestDouble_Self!
+        
+        self.task.cancel()
+        
+        XCTAssert(session.didCancel)
+        
+        XCTAssert(session.task!.didCancel)
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. What would our implementation look like?
+
+`TDD_NetworkTask`
+```
+@implementation TDD_NetworkTask (Cancel)
+
+- (void)cancel {
+    
+    [[self session] cancel];
+    
+    [self setTask: 0];
+    
+}
+
+@end
+```
+
+Command-U. We are still failing one test. We need to keep a reference to the session object we create.
+
+`TDD_NetworkTask.m`
+```
+@interface TDD_NetworkTask ()
+
+@property (nonatomic, strong) id <TDD_NetworkTask_SessionType> session;
+@property (nonatomic, strong) id <TDD_NetworkTask_TaskType> task;
+
+@end
+
+@implementation TDD_NetworkTask
+
+- (id <TDD_NetworkTask_SessionType>)session {
+    
+    return TDD_LazyPropertyWithClass((self->_session), [[self class] sessionClass]);
+    
+}
+
+@end
+```
+
+Command-U. Test passes!
