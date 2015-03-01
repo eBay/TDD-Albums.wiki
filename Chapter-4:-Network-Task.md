@@ -125,3 +125,10 @@ Command-U. Test crashes. Write your implementation.
 
 @end
 ```
+
+Command-U. Test passes. Let's write the test-double classes based on these protocols.
+
+`NetworkTaskTestCase.swift`
+```
+
+```
