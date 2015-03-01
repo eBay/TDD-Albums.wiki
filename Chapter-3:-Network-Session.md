@@ -201,7 +201,7 @@ var NetworkSession_SessionTestDouble_Delegate: AnyObject?
 
 var NetworkSession_SessionTestDouble_DelegateQueue: NSOperationQueue?
 
-let NetworkSession_SessionTestDouble_Session = NetworkSession_SessionTestDouble()
+var NetworkSession_SessionTestDouble_Session: NetworkSession_SessionTestDouble?
 
 final class NetworkSession_SessionTestDouble: NSObject, TDD_NetworkSession_SessionType {
     
@@ -219,7 +219,9 @@ final class NetworkSession_SessionTestDouble: NSObject, TDD_NetworkSession_Sessi
         
         NetworkSession_SessionTestDouble_DelegateQueue = delegateQueue
         
-        return NetworkSession_SessionTestDouble_Session
+        NetworkSession_SessionTestDouble_Session = NetworkSession_SessionTestDouble()
+        
+        return NetworkSession_SessionTestDouble_Session!
         
     }
     
@@ -309,9 +311,9 @@ extension NetworkSessionTestCase {
         
         XCTAssert(NetworkSession_SessionTestDouble_DelegateQueue == nil)
         
-        XCTAssert(self.task! === NetworkSession_SessionTestDouble_Session.dataTask)
+        XCTAssert(self.task! === NetworkSession_SessionTestDouble_Session!.dataTask)
         
-        XCTAssert(NetworkSession_SessionTestDouble_Session.request! === self.request)
+        XCTAssert(NetworkSession_SessionTestDouble_Session!.request! === self.request)
         
     }
     
@@ -407,11 +409,11 @@ extension NetworkSessionTestCase {
         
         XCTAssert(NetworkSession_SessionTestDouble_DelegateQueue == nil)
         
-        XCTAssert(self.task! === NetworkSession_SessionTestDouble_Session.dataTask)
+        XCTAssert(self.task! === NetworkSession_SessionTestDouble_Session!.dataTask)
         
-        XCTAssert(NetworkSession_SessionTestDouble_Session.request! === self.request)
+        XCTAssert(NetworkSession_SessionTestDouble_Session!.request! === self.request)
         
-        NetworkSession_SessionTestDouble_Session.completionHandler!(self.data, self.response, self.error)
+        NetworkSession_SessionTestDouble_Session!.completionHandler!(self.data, self.response, self.error)
         
     }
     
@@ -614,7 +616,7 @@ Command-U. Test crashes. The test-double has no block to fire. There is a subtle
 }
 ```
 
-This code makes our test pass, but is clearly not correct. Let's look at our test a little more closely. We want to make our test explicit about the context we expect our completion handler to fire.
+This code makes our test pass, but is clearly not correct. Let's look at our test a little more closely. We want to make our test explicit about when we expect our completion handler to fire.
 
 `NetworkSessionTestCase.swift`
 ```
@@ -662,4 +664,192 @@ Command-U. Test fails. Our test tries to prove that our completion handler is no
 }
 ```
 
-Command-U. Test passes.
+Command-U. Test passes. This exercise demonstrates an important point. Practicing TDD does not imply your code will be free of any bugs. Writing app code to pass your test code does not mean very much when your test code is testing for the wrong thing. You still have to be alert and rigorous when writing your test code.
+
+Let's take care of one more detail before we have this class finished. We'll add one more method to our class for canceling a network session after it has been created. Start by updating your `TDD_NetworkSession_SessionType` protocol to include the method we will use to cancel our `NSURLSession`.
+
+`TDD_NetworkSession.h`
+```
+@protocol TDD_NetworkSession_SessionType <NSObject>
+
++ (id <TDD_NetworkSession_SessionType>)sessionWithConfiguration:(id <TDD_NetworkSession_ConfigurationType>)configuration delegate:(id)delegate delegateQueue:(NSOperationQueue *)delegateQueue;
+
+- (id)dataTaskWithRequest:(NSURLRequest *)request completionHandler:(void (^)(NSData *, NSURLResponse *, NSError *))completionHandler;
+- (void)invalidateAndCancel;
+
+@end
+```
+
+Let's update our test-double class to keep track of this new method.
+
+`NetworkSessionTestCase.swift`
+```
+final class NetworkSession_SessionTestDouble: NSObject, TDD_NetworkSession_SessionType {
+    
+    var completionHandler: TDD_NetworkSession_CompletionHandler?
+    
+    lazy var dataTask = NSObject()
+    
+    var didInvalidateAndCancel = false
+    
+    var request: NSURLRequest?
+    
+    class func sessionWithConfiguration(configuration: TDD_NetworkSession_ConfigurationType, delegate: AnyObject?, delegateQueue: NSOperationQueue?) -> TDD_NetworkSession_SessionType {
+        
+        NetworkSession_SessionTestDouble_Configuration = configuration
+        
+        NetworkSession_SessionTestDouble_Delegate = delegate
+        
+        NetworkSession_SessionTestDouble_DelegateQueue = delegateQueue
+        
+        NetworkSession_SessionTestDouble_Session = NetworkSession_SessionTestDouble()
+        
+        return NetworkSession_SessionTestDouble_Session!
+        
+    }
+    
+    func dataTaskWithRequest(request: NSURLRequest, completionHandler: TDD_NetworkSession_CompletionHandler) -> AnyObject {
+        
+        self.request = request
+        
+        self.completionHandler = completionHandler
+        
+        return self.dataTask
+        
+    }
+    
+    func invalidateAndCancel() {
+        
+        self.didInvalidateAndCancel = true
+        
+    }
+    
+}
+```
+
+The only job for our test-double is to remember if this function was called. All we have to do is keep a simple boolean instance variable. We can now update our test to cancel our network session after it was created. Let's start by adding a public method to our session class.
+
+`TDD_NetworkSession.h`
+```
+@interface TDD_NetworkSession (Cancel)
+
+- (void)cancel;
+
+@end
+```
+
+Here is the test.
+
+```
+func assertCancel() {
+    
+    self.session.cancel()
+    
+    XCTAssert(NetworkSession_SessionTestDouble_Session!.didInvalidateAndCancel)
+    
+}
+
+func testTask() {
+    
+    var didAssertData = false
+    
+    self.task = self.session.taskWithRequest(self.request) {(data, response, error) in
+        
+        self.assertData(data, response: response, error: error)
+        
+        didAssertData = true
+        
+    }
+    
+    self.assertSession()
+    
+    XCTAssert(didAssertData == false)
+    
+    self.assertQueue()
+    
+    XCTAssert(didAssertData)
+    
+    self.assertCancel()
+    
+}
+```
+
+Command-U. Test crashes. Let's write some implementation code to make this test pass.
+
+`TDD_NetworkSession.m`
+```
+@implementation TDD_NetworkSession (Cancel)
+
+- (void)cancel {
+    
+    [[self session] invalidateAndCancel];
+    
+}
+
+@end
+```
+
+Command-U. Test passes. There is a problem with this approach. Let's modify our test to see where the trouble is.
+
+`
+NetworkSessionTestCase.swift
+```
+func assertCancel() {
+    
+    let session = NetworkSession_SessionTestDouble_Session!
+    
+    self.session.cancel()
+    
+    XCTAssert(session.didInvalidateAndCancel)
+    
+}
+```
+
+Command-U. Test fails. The trouble is that the `TDD_NetworkSession` is creating a new `NetworkSession_SessionTestDouble`. What `TDD_NetworkSession` should really be doing is canceling the same instance it used to request a task. We will update `TDD_NetworkSession` to keep a reference to this object.
+
+There are a few handy Objective-C macro functions we will use through this tutorial. Go ahead and attach these to your project.
+
+`TDD_Shared.h`
+```
+#ifndef Albums_TDD_Shared_h
+#define Albums_TDD_Shared_h
+
+#define TDD_LazyPropertyWithClass(property, class) TDD_LazyPropertyWithExpression(property, property = [[class alloc] init])
+
+#define TDD_LazyPropertyWithExpression(property, expression) ({ if (property == 0) { expression; } property; })
+
+#define TDD_PropertySetter(property, value, willSet, didSet) ({ if (property != value) { willSet; property = value; didSet; } })
+
+#endif
+```
+
+Let's update our session class.
+
+`TDD_NetworkSession.m`
+```
+@interface TDD_NetworkSession ()
+
+@property (nonatomic, strong) id <TDD_NetworkSession_SessionType> session;
+
+@end
+
+@implementation TDD_NetworkSession
+
+- (id <TDD_NetworkSession_SessionType>)session {
+    
+    return TDD_LazyPropertyWithExpression((self->_session), {
+        
+        id <TDD_NetworkSession_ConfigurationType> defaultSessionConfiguration = [[[self class] configurationClass] defaultSessionConfiguration];
+        
+        id <TDD_NetworkSession_SessionType> session = [[[self class] sessionClass] sessionWithConfiguration: defaultSessionConfiguration delegate: 0 delegateQueue: 0];
+        
+        [self setSession: session];
+        
+    });
+    
+}
+
+@end
+```
+
+Command-U. Test passes! We now feel safe that our session class is behaving correctly. We are canceling the same `NSURLSession` instance that we use to create our `NSURLSessionTask`. We are ready to move on. Our `TDD_NetworkSession` class is built to handle the task of creating an `NSURLSession` and an `NSURLSessionTask`. Our next goal will be to work with `NSURLSessionTask` more closely.
