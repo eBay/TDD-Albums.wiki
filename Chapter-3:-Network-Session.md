@@ -256,6 +256,8 @@ final class NetworkSessionTestCase: XCTestCase {
         
         NetworkSession_SessionTestDouble_DelegateQueue = nil
         
+        NetworkSession_SessionTestDouble_Session = nil
+        
     }
     
 }
@@ -296,6 +298,8 @@ final class NetworkSessionTestCase: XCTestCase {
         NetworkSession_SessionTestDouble_Delegate = nil
         
         NetworkSession_SessionTestDouble_DelegateQueue = nil
+        
+        NetworkSession_SessionTestDouble_Session = nil
         
     }
     
@@ -384,6 +388,8 @@ final class NetworkSessionTestCase: XCTestCase {
         NetworkSession_SessionTestDouble_Delegate = nil
         
         NetworkSession_SessionTestDouble_DelegateQueue = nil
+        
+        NetworkSession_SessionTestDouble_Session = nil
         
     }
     
@@ -841,9 +847,7 @@ Let's update our session class.
         
         id <TDD_NetworkSession_ConfigurationType> defaultSessionConfiguration = [[[self class] configurationClass] defaultSessionConfiguration];
         
-        id <TDD_NetworkSession_SessionType> session = [[[self class] sessionClass] sessionWithConfiguration: defaultSessionConfiguration delegate: 0 delegateQueue: 0];
-        
-        [self setSession: session];
+        (self->_session) = [[[self class] sessionClass] sessionWithConfiguration: defaultSessionConfiguration delegate: 0 delegateQueue: 0];
         
     });
     
