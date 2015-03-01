@@ -33,11 +33,7 @@ extension NetworkSessionTestCase {
     
     func testTask() {
         
-        self.session.taskWithRequest(nil) {(data, response, error) in
-            
-            
-            
-        }
+        XCTAssert(self.session.taskWithRequest(nil, completionHandler: nil) == nil)
         
     }
     
