@@ -130,7 +130,17 @@ Command-U. Test passes. Let's write the test-double classes based on these proto
 
 `NetworkTaskTestCase.swift`
 ```
+var NetworkTask_SessionTestDouble_Self: NetworkTask_SessionTestDouble?
+
 final class NetworkTask_SessionTestDouble: NSObject, TDD_NetworkTask_SessionType {
+    
+    override init() {
+        
+        super.init()
+        
+        NetworkTask_SessionTestDouble_Self = self
+        
+    }
     
     var completionHandler: TDD_NetworkSession_CompletionHandler?
     
@@ -190,3 +200,95 @@ final class NetworkTaskTestDouble: TDD_NetworkTask {
     
 }
 ```
+
+Let's work on our test. We want our class to create a new session instance and ask that session for a task.
+
+`NetworkTaskTestCase.swift`
+```
+final class NetworkTaskTestCase: XCTestCase {
+    
+    lazy var request = RequestTestDouble()
+    
+    lazy var task = NetworkTaskTestDouble()
+    
+    override func tearDown() {
+        
+        NetworkTask_SessionTestDouble_Self = nil
+        
+    }
+    
+}
+
+extension NetworkTaskTestCase {
+    
+    func assertSession() {
+        
+        XCTAssert(NetworkTask_SessionTestDouble_Self!.request! === self.request)
+        
+    }
+    
+    func testStart() {
+        
+        self.task.startWithRequest(self.request, completionHandler: nil)
+        
+        self.assertSession()
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. Let's fix our implementation.
+
+`TDD_NetworkTask.m`
+```
+@implementation TDD_NetworkTask
+
+- (id <TDD_NetworkTask_SessionType>)session {
+    
+    return [[[[self class] sessionClass] alloc] init];
+    
+}
+
+@end
+
+@implementation TDD_NetworkTask (Start)
+
+- (void)startWithRequest:(NSURLRequest *)request completionHandler:(TDD_NetworkTask_CompletionHandler)completionHandler {
+    
+    [[self session] taskWithRequest: request completionHandler: 0];
+    
+}
+
+@end
+```
+
+Command-U. Test passes. We know that newly created `NSURLSessionTask` objects must be told to begin loading. Let's write a test to make sure that happens.
+
+`NetworkTaskTestCase.swift`
+```
+func assertSession() {
+    
+    XCTAssert(NetworkTask_SessionTestDouble_Self!.request! === self.request)
+    
+    XCTAssert(NetworkTask_SessionTestDouble_Self!.task!.didResume)
+    
+}
+```
+
+Command-U. Test fails. We'll fix the implementation.
+
+`TDD_NetworkTask.m`
+```
+@implementation TDD_NetworkTask (Start)
+
+- (void)startWithRequest:(NSURLRequest *)request completionHandler:(TDD_NetworkTask_CompletionHandler)completionHandler {
+    
+    [[[self session] taskWithRequest: request completionHandler: 0] resume];
+    
+}
+
+@end
+```
+
+Command-U. Test passes.
