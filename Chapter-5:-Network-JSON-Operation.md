@@ -551,4 +551,4 @@ Command-U. Our test is still failing. We need an instance variable to hold a ref
 @end
 ```
 
-Command-U. Test passes.
+Command-U. Test passes. We now have a class that will asynchronously load a JSON object from the network. We never once had to make a real network request to test if class is behaving correctly. Our next job will be to create a class for loading a network image.
