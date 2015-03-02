@@ -329,4 +329,80 @@ Command-U. Test crashes. Let's work on an implementation.
 @end
 ```
 
+Command-U. Test passes. We'll work on proving that our operation is passing the network response to our JSON handler.
+
+`NetworkJSONOperationTestCase.swift`
+```
+final class NetworkJSONOperationTestCase: XCTestCase {
+    
+    lazy var data = DataTestDouble()
+    
+    lazy var error = ErrorTestDouble()
+    
+    lazy var response = ResponseTestDouble()
+    
+}
+
+extension NetworkJSONOperationTestCase {
+    
+    func assertJSONHandler() {
+        
+        XCTAssert(NetworkJSONOperation_JSONHandlerTestDouble_Response!.data! === self.data)
+        
+        XCTAssert(NetworkJSONOperation_JSONHandlerTestDouble_Response!.error! === self.error)
+        
+        XCTAssert(NetworkJSONOperation_JSONHandlerTestDouble_Response!.response! === self.response)
+        
+    }
+    
+    func testStart() {
+        
+        self.operation.startWithRequest(self.request, completionHandler: nil)
+        
+        self.assertTask()
+        
+        self.assertJSONHandler()
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. Write an implementation.
+
+`TDD_NetworkJSONOperation.m`
+```
+@implementation TDD_NetworkJSONOperation (Start)
+
+- (void)startWithRequest:(NSURLRequest *)request completionHandler:(TDD_NetworkJSONOperation_CompletionHandler)completionHandler {
+    
+    TDD_NetworkJSONOperation *__weak weakSelf = self;
+    
+    [[self task] startWithRequest: request completionHandler: ^void (NSData *data, NSURLResponse *response, NSError *error) {
+        
+        TDD_NetworkJSONOperation *strongSelf = weakSelf;
+        
+        if (strongSelf) {
+            
+            TDD_NetworkResponse *jsonResponse = [[TDD_NetworkResponse alloc] init];
+            
+            [jsonResponse setData: data];
+            
+            [jsonResponse setResponse: response];
+            
+            [jsonResponse setError: error];
+            
+            NSError *jsonError = 0;
+            
+            [[[strongSelf class] jsonHandlerClass] jsonWithResponse: jsonResponse error: &jsonError];
+            
+        }
+        
+    }];
+    
+}
+
+@end
+```
+
 Command-U. Test passes.
