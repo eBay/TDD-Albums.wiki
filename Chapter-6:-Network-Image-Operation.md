@@ -169,4 +169,160 @@ Command-U. Test crashes. Make it pass.
 @end
 ```
 
+Command-U. Test passes. Let's build our test-double classes.
+
+`NetworkImageOperationTestCase.swift`
+```
+var NetworkImageOperation_ImageHandlerTestDouble_Error: NSError?
+
+var NetworkImageOperation_ImageHandlerTestDouble_Image: NSObject?
+
+var NetworkImageOperation_ImageHandlerTestDouble_Response: TDD_NetworkResponse?
+
+final class NetworkImageOperation_ImageHandlerTestDouble: NSObject, TDD_NetworkImageOperation_ImageHandlerType {
+    
+    class func imageWithResponse(response: TDD_NetworkResponse, error: NSErrorPointer) -> AnyObject? {
+        
+        NetworkImageOperation_ImageHandlerTestDouble_Response = response
+        
+        if error != nil {
+            
+            error.memory = NetworkImageOperation_ImageHandlerTestDouble_Error
+            
+        }
+        
+        return NetworkImageOperation_ImageHandlerTestDouble_Image
+        
+    }
+    
+}
+
+var NetworkImageOperation_TaskTestDouble_Self: NetworkImageOperation_TaskTestDouble?
+
+final class NetworkImageOperation_TaskTestDouble: NSObject, TDD_NetworkImageOperation_TaskType {
+    
+    override init() {
+        
+        super.init()
+        
+        NetworkImageOperation_TaskTestDouble_Self = self
+        
+    }
+    
+    var completionHandler: TDD_NetworkTask_CompletionHandler?
+    
+    var didCancel = false
+    
+    var request: NSURLRequest?
+    
+    func cancel() {
+        
+        self.didCancel = true
+        
+    }
+    
+    func startWithRequest(request: NSURLRequest, completionHandler: TDD_NetworkTask_CompletionHandler) {
+        
+        self.request = request
+        
+        self.completionHandler = completionHandler
+        
+    }
+    
+}
+```
+
+Create a testing subclass.
+
+`NetworkImageOperationTestCase.swift`
+```
+final class NetworkImageOperationTestCase: XCTestCase {
+    
+    lazy var operation = NetworkImageOperationTestDouble()
+    
+    override func tearDown() {
+        
+        NetworkImageOperation_ImageHandlerTestDouble_Error = nil
+        
+        NetworkImageOperation_ImageHandlerTestDouble_Image = nil
+        
+        NetworkImageOperation_ImageHandlerTestDouble_Response = nil
+        
+        NetworkImageOperation_TaskTestDouble_Self = nil
+        
+    }
+    
+}
+
+final class NetworkImageOperationTestDouble: TDD_NetworkImageOperation {
+    
+    override class func imageHandlerClass() -> AnyClass {
+        
+        return NetworkImageOperation_ImageHandlerTestDouble.self
+        
+    }
+    
+    override class func taskClass() -> AnyClass {
+        
+        return NetworkImageOperation_TaskTestDouble.self
+        
+    }
+    
+}
+```
+
+Let's work on our test.
+
+`NetworkImageOperationTestCase.swift`
+```
+final class NetworkImageOperationTestCase: XCTestCase {
+    
+    lazy var request = RequestTestDouble()
+    
+}
+
+extension NetworkImageOperationTestCase {
+    
+    func assertTask() {
+        
+        XCTAssert(NetworkImageOperation_TaskTestDouble_Self!.request! === self.request)
+        
+    }
+    
+    func testStart() {
+        
+        self.operation.startWithRequest(self.request, completionHandler: nil)
+        
+        self.assertTask()
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. Write an implementation.
+
+`TDD_NetworkImageOperation.m`
+```
+@implementation TDD_NetworkImageOperation
+
+- (id <TDD_NetworkImageOperation_TaskType>)task {
+    
+    return [[[[self class] taskClass] alloc] init];
+    
+}
+
+@end
+
+@implementation TDD_NetworkImageOperation (Start)
+
+- (void)startWithRequest:(NSURLRequest *)request completionHandler:(TDD_NetworkImageOperation_CompletionHandler)completionHandler {
+    
+    [[self task] startWithRequest: request completionHandler: 0];
+    
+}
+
+@end
+```
+
 Command-U. Test passes.
