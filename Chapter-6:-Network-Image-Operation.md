@@ -62,4 +62,51 @@ Command-U. Test crashes. Write an implementation.
 @end
 ```
 
+Command-U. Test passes. Let's build the first protocol we will need.
+
+`TDD_NetworkImageOperation.h`
+```
+@protocol TDD_NetworkImageOperation_ImageHandlerType <NSObject>
+
++ (id)imageWithResponse:(TDD_NetworkResponse *)response error:(NSError *__autoreleasing*)error;
+
+@end
+
+@interface TDD_NetworkImageOperation (Class)
+
++ (Class <TDD_NetworkImageOperation_ImageHandlerType>)imageHandlerClass;
+
+@end
+```
+
+Write a failing test.
+
+`NetworkImageOperationTestCase.swift`
+```
+extension NetworkImageOperationTestCase {
+    
+    func testClass() {
+        
+        XCTAssert(TDD_NetworkImageOperation.imageHandlerClass()! === TDD_NetworkImageHandler.self)
+        
+    }
+    
+}
+```
+
+Command-U. Test fails. Write an implementation.
+
+`TDD_NetworkImageOperation.m`
+```
+@implementation TDD_NetworkImageOperation (Class)
+
++ (Class <TDD_NetworkImageOperation_ImageHandlerType>)imageHandlerClass {
+    
+    return [TDD_NetworkImageHandler class];
+    
+}
+
+@end
+```
+
 Command-U. Test passes.
