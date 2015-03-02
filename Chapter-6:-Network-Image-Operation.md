@@ -409,4 +409,82 @@ Command-U. Test fails. Let's write the implementation.
 @end
 ```
 
+Command-U. Test passes. Let's write the next test.
+
+`NetworkImageOperationTestCase.swift`
+```
+extension NetworkImageOperationTestCase {
+    
+    func assertImage(image: AnyObject, error: NSError) {
+        
+        XCTAssert(image === NetworkImageOperation_ImageHandlerTestDouble_Image)
+        
+        XCTAssert(error === NetworkImageOperation_ImageHandlerTestDouble_Error)
+        
+    }
+    
+    func testStart() {
+        
+        NetworkImageOperation_ImageHandlerTestDouble_Image = NSObject()
+        
+        NetworkImageOperation_ImageHandlerTestDouble_Error = ErrorTestDouble()
+        
+        var didAssertImage = false
+        
+        self.operation.startWithRequest(self.request) {(image, error) in
+            
+            self.assertImage(image, error: error)
+            
+            didAssertImage = true
+            
+        }
+        
+        self.assertTask()
+        
+        self.assertImageHandler()
+        
+        XCTAssert(didAssertImage)
+        
+    }
+    
+}
+```
+
+Command-U. Test fails. Let's make it pass.
+
+`TDD_NetworkImageOperation.m`
+```
+@implementation TDD_NetworkImageOperation (Start)
+
+- (void)startWithRequest:(NSURLRequest *)request completionHandler:(TDD_NetworkImageOperation_CompletionHandler)completionHandler {
+    
+    TDD_NetworkImageOperation *__weak weakSelf = self;
+    
+    [[self task] startWithRequest: request completionHandler: ^void (NSData *data, NSURLResponse *response, NSError *error) {
+        
+        TDD_NetworkImageOperation *strongSelf = weakSelf;
+        
+        if (strongSelf) {
+            
+            TDD_NetworkResponse *imageResponse = [[TDD_NetworkResponse alloc] init];
+            
+            [imageResponse setData: data];
+            
+            [imageResponse setResponse: response];
+            
+            [imageResponse setError: error];
+            
+            NSError *imageError = 0;
+            
+            completionHandler([[[strongSelf class] imageHandlerClass] imageWithResponse: imageResponse error: &imageError], imageError);
+            
+        }
+        
+    }];
+    
+}
+
+@end
+```
+
 Command-U. Test passes.
