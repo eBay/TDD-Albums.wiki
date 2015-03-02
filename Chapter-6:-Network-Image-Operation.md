@@ -487,4 +487,67 @@ Command-U. Test fails. Let's make it pass.
 @end
 ```
 
-Command-U. Test passes.
+Command-U. Test passes. Let's add a method to cancel our operation.
+
+`INV_NetworkImageOperation.h`
+```
+@interface INV_NetworkImageOperation (Cancel)
+
+- (void)cancel;
+
+@end
+```
+
+Write a failing test.
+
+`NetworkImageOperationTestCase.swift`
+```
+extension NetworkImageOperationTestCase {
+    
+    func testCancel() {
+        
+        self.operation.startWithRequest(nil, completionHandler: nil)
+        
+        let task = NetworkImageOperation_TaskTestDouble_Self!
+        
+        self.operation.cancel()
+        
+        XCTAssert(task.didCancel)
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. Write an implementation.
+
+`TDD_NetworkImageOperation.m`
+```
+@interface TDD_NetworkImageOperation ()
+
+@property (nonatomic, strong) id <TDD_NetworkImageOperation_TaskType> task;
+
+@end
+
+@implementation TDD_NetworkImageOperation
+
+- (id <TDD_NetworkImageOperation_TaskType>)task {
+    
+    return TDD_LazyPropertyWithClass((self->_task), [[self class] taskClass]);
+    
+}
+
+@end
+
+@implementation TDD_NetworkImageOperation (Cancel)
+
+- (void)cancel {
+    
+    [[self task] cancel];
+    
+}
+
+@end
+```
+
+Command-U. Test passes. That does it for our basic networking stack. Our next job will be to switch gears and build the MVC components of our library.
