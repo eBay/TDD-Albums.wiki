@@ -405,4 +405,82 @@ Command-U. Test crashes. Write an implementation.
 @end
 ```
 
+Command-U. Test passes. We still need to test that our completion handler is firing with the appropriate JSON and error.
+
+`NetworkJSONOperationTestCase.swift`
+```
+extension NetworkJSONOperationTestCase {
+    
+    func assertJSON(json: AnyObject, error: NSError) {
+        
+        XCTAssert(json === NetworkJSONOperation_JSONHandlerTestDouble_JSON)
+        
+        XCTAssert(error === NetworkJSONOperation_JSONHandlerTestDouble_Error)
+        
+    }
+    
+    func testStart() {
+        
+        NetworkJSONOperation_JSONHandlerTestDouble_JSON = NSObject()
+        
+        NetworkJSONOperation_JSONHandlerTestDouble_Error = ErrorTestDouble()
+        
+        var didAssertJSON = false
+        
+        self.operation.startWithRequest(self.request) {(json, error) in
+            
+            self.assertJSON(json, error: error)
+            
+            didAssertJSON = true
+            
+        }
+        
+        self.assertTask()
+        
+        self.assertJSONHandler()
+        
+        XCTAssert(didAssertJSON)
+        
+    }
+    
+}
+```
+
+Command-U. Test fails. Fix your implementation.
+
+`TDD_NetworkJSONOperation.m`
+```
+@implementation TDD_NetworkJSONOperation (Start)
+
+- (void)startWithRequest:(NSURLRequest *)request completionHandler:(TDD_NetworkJSONOperation_CompletionHandler)completionHandler {
+    
+    TDD_NetworkJSONOperation *__weak weakSelf = self;
+    
+    [[self task] startWithRequest: request completionHandler: ^void (NSData *data, NSURLResponse *response, NSError *error) {
+        
+        TDD_NetworkJSONOperation *strongSelf = weakSelf;
+        
+        if (strongSelf) {
+            
+            TDD_NetworkResponse *jsonResponse = [[TDD_NetworkResponse alloc] init];
+            
+            [jsonResponse setData: data];
+            
+            [jsonResponse setResponse: response];
+            
+            [jsonResponse setError: error];
+            
+            NSError *jsonError = 0;
+            
+            completionHandler([[[strongSelf class] jsonHandlerClass] jsonWithResponse: jsonResponse error: &jsonError], jsonError);
+            
+        }
+        
+    }];
+    
+}
+
+@end
+```
+
 Command-U. Test passes.
