@@ -108,4 +108,69 @@ Command-U. Test crashes. Write your implementation.
 @end
 ```
 
+Command-U. Test passes. We need one more protocol for this class.
+
+`TDD_NetworkJSONOperation.h`
+```
+@protocol TDD_NetworkJSONOperation_TaskType <NSObject>
+
++ (id <TDD_NetworkJSONOperation_TaskType>)alloc;
+
+- (void)cancel;
+- (id <TDD_NetworkJSONOperation_TaskType>)init;
+- (void)startWithRequest:(NSURLRequest *)request completionHandler:(TDD_NetworkTask_CompletionHandler)completionHandler;
+
+@end
+```
+
+Add another class method to define our dependency.
+
+`TDD_NetworkJSONOperation.h`
+```
+@interface TDD_NetworkJSONOperation (Class)
+
++ (Class <TDD_NetworkJSONOperation_JSONHandlerType>)jsonHandlerClass;
++ (Class <TDD_NetworkJSONOperation_TaskType>)taskClass;
+
+@end
+```
+
+Write a failing test.
+
+`NetworkJSONOperationTestCase.swift`
+```
+extension NetworkJSONOperationTestCase {
+    
+    func testClass() {
+        
+        XCTAssert(TDD_NetworkJSONOperation.jsonHandlerClass()! === TDD_NetworkJSONHandler.self)
+        
+        XCTAssert(TDD_NetworkJSONOperation.taskClass()! === TDD_NetworkTask.self)
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. Write your implementation.
+
+`TDD_NetworkJSONOperation.m`
+```
+@implementation TDD_NetworkJSONOperation (Class)
+
++ (Class <TDD_NetworkJSONOperation_JSONHandlerType>)jsonHandlerClass {
+    
+    return [TDD_NetworkJSONHandler class];
+    
+}
+
++ (Class <TDD_NetworkJSONOperation_TaskType>)taskClass {
+    
+    return [TDD_NetworkTask class];
+    
+}
+
+@end
+```
+
 Command-U. Test passes.
