@@ -483,4 +483,72 @@ Command-U. Test fails. Fix your implementation.
 @end
 ```
 
+Command-U. Test passes. Let's add one more piece to this class. We will create a public method to cancel the operation.
+
+`TDD_NetworkJSONOperation.h`
+```
+@interface TDD_NetworkJSONOperation (Cancel)
+
+- (void)cancel;
+
+@end
+```
+
+Write a failing test.
+
+`NetworkJSONOperationTestCase.swift`
+```
+extension NetworkJSONOperationTestCase {
+    
+    func testCancel() {
+        
+        self.operation.startWithRequest(nil, completionHandler: nil)
+        
+        let task = NetworkJSONOperation_TaskTestDouble_Self!
+        
+        self.operation.cancel()
+        
+        XCTAssert(task.didCancel)
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. Write an implementation.
+
+`TDD_NetworkJSONOperation.m`
+```
+@implementation TDD_NetworkJSONOperation (Cancel)
+
+- (void)cancel {
+    
+    [[self task] cancel];
+    
+}
+
+@end
+```
+
+Command-U. Our test is still failing. We need an instance variable to hold a reference to the task object that was created when our operation starts.
+
+`TDD_NetworkJSONOperation.m`
+```
+@interface TDD_NetworkJSONOperation ()
+
+@property (nonatomic, strong) id <TDD_NetworkJSONOperation_TaskType> task;
+
+@end
+
+@implementation TDD_NetworkJSONOperation
+
+- (id <TDD_NetworkJSONOperation_TaskType>)task {
+    
+    return TDD_LazyPropertyWithClass((self->_task), [[self class] taskClass]);
+    
+}
+
+@end
+```
+
 Command-U. Test passes.
