@@ -109,4 +109,64 @@ Command-U. Test fails. Write an implementation.
 @end
 ```
 
+Command-U. Test passes. Let's build our next protocol.
+
+`TDD_NetworkImageOperation.h`
+```
+@protocol TDD_NetworkImageOperation_TaskType <NSObject>
+
++ (id <TDD_NetworkImageOperation_TaskType>)alloc;
+
+- (void)cancel;
+- (id <TDD_NetworkImageOperation_TaskType>)init;
+- (void)startWithRequest:(NSURLRequest *)request completionHandler:(TDD_NetworkTask_CompletionHandler)completionHandler;
+
+@end
+
+@interface TDD_NetworkImageOperation (Class)
+
++ (Class <TDD_NetworkImageOperation_ImageHandlerType>)imageHandlerClass;
++ (Class <TDD_NetworkImageOperation_TaskType>)taskClass;
+
+@end
+```
+
+Write a failing test.
+
+`NetworkImageOperationTestCase.swift`
+```
+extension NetworkImageOperationTestCase {
+    
+    func testClass() {
+        
+        XCTAssert(TDD_NetworkImageOperation.imageHandlerClass()! === TDD_NetworkImageHandler.self)
+        
+        XCTAssert(TDD_NetworkImageOperation.taskClass()! === TDD_NetworkTask.self)
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. Make it pass.
+
+`TDD_NetworkImageOperation.m`
+```
+@implementation TDD_NetworkImageOperation (Class)
+
++ (Class <TDD_NetworkImageOperation_ImageHandlerType>)imageHandlerClass {
+    
+    return [TDD_NetworkImageHandler class];
+    
+}
+
++ (Class <TDD_NetworkImageOperation_TaskType>)taskClass {
+    
+    return [TDD_NetworkTask class];
+    
+}
+
+@end
+```
+
 Command-U. Test passes.
