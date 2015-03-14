@@ -1,5 +1,9 @@
 Let's make an app!
 
+At this point, I will assume that you have all seen the arguments for why you should be using TDD. I will also assume that you agree with those arguments. The goal of this tutorial is not to persuade you to use TDD. There are plenty of resources already out there from developers like [Uncle Bob](http://blog.8thlight.com/uncle-bob/archive.html) and [Jon Reid](http://qualitycoding.org) that do a great job of arguing why TDD is a good idea.
+
+The goal of this tutorial is to walk you through building a small application, using TDD every step of the way. We'll build an iPhone application for displaying the top 100 albums on the iTunes Store. Our application will make a network request to the iTunes server, then display the response in a table view. We will see how to build a TDD networking stack. We will also practice some simple model-view-controller patterns with TDD.
+
 We'll start with some low-level jobs in our networking stack: data serialization. We will handle three tasks:
 
 * Serializing a network response to NSData
@@ -8,7 +12,7 @@ We'll start with some low-level jobs in our networking stack: data serialization
 
 Let's start with NSData. Our job is to take a typical network response from Cocoa and return an NSData instance if that network response is valid. We want to take into consideration the HTTP status code: if a server returns 404, we want to return a nil data instance.
 
-Cocoa network responses typically come with a group of three objects:
+Cocoa network responses typically come in a group of three objects:
 
 * NSData
 * NSURLResponse
@@ -16,7 +20,7 @@ Cocoa network responses typically come with a group of three objects:
 
 We'll be working with these a lot. It will save us a little trouble if we create a simple wrapper class to group these three together. Create a new Objective-C library class called `TDD_NetworkResponse`.
 
-> When you add a new library class, add this class to both your library target and your test target. It seems that the Swift compiler will not always see your library classes unless they are explicitly added to your test target. On the other hand, select only your test target when you add a new test class. Keeping your test resources out of your shipping product keeps your application, or library, smaller and more efficient. We do not need to ship our test code.
+> When you add a new library class, add this class to both your library target and your test target. As of this writing, it seems that the Swift compiler will not always see your library classes unless they are explicitly added to your test target. On the other hand, select only your test target when you add a new test class. Keeping your test resources out of your shipping product keeps your application, or library, smaller and more efficient. We do not need to ship our test code.
 
 All we need for this class are three properties:
 
@@ -80,7 +84,7 @@ extension NetworkDataHandlerTestCase {
 }
 ```
 
-Go ahead and hit Command-U to run your tests. Your test should fail because of an unrecognized selector. This makes a lot of sense. We declared the method in our interface. We never wrote any implementation. Let's fix that and make our test pass. Here is an important point: we are going to write the least amount of code necessary to make this test pass.
+Go ahead and hit Command-U to run your tests. Your test should fail because of an unrecognized selector. This makes sense. We declared the method in our interface. We never wrote any implementation. Let's fix that and make our test pass. Here is an important point: we are going to write the least amount of code necessary to make this test pass.
 
 `TDD_NetworkDataHandler.m`
 ```
@@ -109,7 +113,7 @@ Command-U. Your test should pass! This implementation is obviously not going to 
 
 Before discovering TDD, your first instinct might be to to start writing this code in `TDD_NetworkDataHandler`. Practicing TDD means that you write app code to make your test code pass. Your test code is what comes first. Let's stick with this approach and see how it works.
 
-> The `XCTAssert` function will evaluate the expression passed and will fail your test when the value is false. There is actually a whole family of test functions that offer functionality for common tasks, like checking if two objects are equal. This tutorial is built strictly using `XCTAssert`. This gives us a consistent approach for learning. There is also value in the clarity of being able to see, and control, exactly what is being tested.
+> The `XCTAssert` function will evaluate the expression passed and will fail your test when the value is false. There is a whole family of test functions that offer functionality for common tasks, like checking if two objects are equal. This tutorial is built strictly using `XCTAssert`. This gives us a consistent approach for learning. There is also value in the clarity of being able to see, and control, exactly what is being tested.
 
 There are going to be many places where we want to instantiate an empty set of data. There are going to be a few more repetitive tasks we do in our test code. Let's create some helper functions that will come in handy as we move along.
 
@@ -224,39 +228,35 @@ Command-U. Your test code should crash. This should come from telling Swift to f
 
 Command-U. Your tests should pass!
 
-> TDD developers encourage that every one of your test functions should only be testing one thing. That does not necessarily imply that every test function should call only one `XCTAssertTrue`. In the case that we just saw, we made four calls of `XCTAssertTrue`. However, each of these calls was made to check the result of one call of the `dataWithResponse:error:` method. When we say that we try to "test one thing" we will take that to imply that every one of our test functions is designed to test the result of calling only one public method defined in our library code. If the cleanest way to test that result is by calling `XCTAssertTrue` multiple times, that is what we will do. If a situation ever arises where you feel that one test function needs to call multiple library methods sequentially, it might be a sign that your library is not architected in the cleanest way possible. Your test code is not there to support your application code. Your application code is there to support your test code. Start with clean test code, and this will frequently lead you to clean application code.
+> TDD developers encourage that every one of your test functions should only be testing one thing. That does not necessarily imply that every test function should call only one `XCTAssert`. In the case that we just saw, we made four calls of `XCTAssert`. However, each of these calls was made to check the result of one call of the `dataWithResponse:error:` method. When we say that we try to "test one thing" we will take that to imply that every one of our test functions is designed to test the result of calling only one public method defined in our library code. If the cleanest way to test that result is by calling `XCTAssert` multiple times, that is what we will do. If a situation ever arises where you feel that one test function needs to call multiple library methods sequentially, it might be a sign that your library is not architected in the cleanest way possible. Your test code is not there to support your application code. Your application code is there to support your test code. Start with clean test code, and this will frequently lead you to clean application code.
 
 You might notice something dangerous about the library code that we just wrote. Let's create a new test to show what we have to be worried about.
 
 `NetworkDataHandlerTestCase.swift`
 ```
-extension NetworkDataHandlerTestCase {
+func testResponseError() {
     
-    func testResponseError() {
-        
-        XCTAssert(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
-        
-        XCTAssert(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
-        
-        XCTAssert(self.error!.code == TDD_NetworkDataHandler_ResponseError)
-        
-        XCTAssert(self.error!.userInfo![NSUnderlyingErrorKey] == nil)
-        
-    }
+    XCTAssert(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
     
-    func testResponseErrorWithUnderlyingError() {
-        
-        self.response.error = ErrorTestDouble()
-        
-        XCTAssert(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
-        
-        XCTAssert(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
-        
-        XCTAssert(self.error!.code == TDD_NetworkDataHandler_ResponseError)
-        
-        XCTAssert(self.error!.userInfo![NSUnderlyingErrorKey]! === self.response.error)
-        
-    }
+    XCTAssert(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
+    
+    XCTAssert(self.error!.code == TDD_NetworkDataHandler_ResponseError)
+    
+    XCTAssert(self.error!.userInfo![NSUnderlyingErrorKey] == nil)
+    
+}
+
+func testResponseErrorWithUnderlyingError() {
+    
+    self.response.error = ErrorTestDouble()
+    
+    XCTAssert(TDD_NetworkDataHandler.dataWithResponse(self.response, error: &self.error) == nil)
+    
+    XCTAssert(self.error!.domain == TDD_NetworkDataHandler_ErrorDomain)
+    
+    XCTAssert(self.error!.code == TDD_NetworkDataHandler_ResponseError)
+    
+    XCTAssert(self.error!.userInfo![NSUnderlyingErrorKey]! === self.response.error)
     
 }
 ```
@@ -395,7 +395,7 @@ Command-U. Your tests pass, including the original tests that we previously wrot
 
 You might notice a problem we saw before. Let's write a new test to see what that is.
 
-`NetworkDataHandlerTestCase`
+`NetworkDataHandlerTestCase.swift`
 ```
 func testDataError() {
     
