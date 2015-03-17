@@ -1,4 +1,4 @@
-We've built the classes to serialize an arbitrary network response to the objects we will need to build our table view controller. Let's look at how we plan to fetch that data from the network. We will build on top of `NSURLSession` and `NSURLSessionTask` for our networking stack. There is a little boilerplate code we need to deal with instances of these classes. Let's work on wrapper objects to manage each of these Cocoa classes for us. Let's start with `NSURLSession`. Create a new Objective-C library class called `TDD_NetworkSession` and a new Swift test case class called `NetworkSessionTestCase`. Let's start by declaring one public instance method for our library class.
+We've built the classes to serialize an arbitrary network response to the objects we will need to build our table view controller. Let's look at how we plan to fetch that response from the network. We will build on top of `NSURLSession` and `NSURLSessionTask` for our networking stack. There is a little boilerplate code we need to deal with instances of these classes. Let's work on wrapper objects to manage each of these Cocoa classes for us. Let's start with `NSURLSession`. Create a new Objective-C library class called `TDD_NetworkSession` and a new Swift test case class called `NetworkSessionTestCase`. Let's start by declaring one public instance method for our library class.
 
 `TDD_NetworkSession.h`
 ```
@@ -242,24 +242,6 @@ Create a testing subclass of our session class. We will define this subclass to 
 
 `NetworkSessionTestCase.swift`
 ```
-final class NetworkSessionTestCase: XCTestCase {
-    
-    lazy var session = NetworkSessionTestDouble()
-    
-    override func tearDown() {
-        
-        NetworkSession_SessionTestDouble_Configuration = nil
-        
-        NetworkSession_SessionTestDouble_Delegate = nil
-        
-        NetworkSession_SessionTestDouble_DelegateQueue = nil
-        
-        NetworkSession_SessionTestDouble_Session = nil
-        
-    }
-    
-}
-
 final class NetworkSessionTestDouble: TDD_NetworkSession {
     
     override class func configurationClass() -> AnyClass {
@@ -277,7 +259,7 @@ final class NetworkSessionTestDouble: TDD_NetworkSession {
 }
 ```
 
-It's time to return to our original test. Let's add some details that we expect our session class to follow. We will add a helper method to group a series of tests together. Use your experience with Cocoa to walk you through the tests you will need to write. We want to create an `NSURLSession` based on an `NSURLSessionConfiguration`. We will want to use that `NSURLSession` to create an `NSURLSessionTask`.
+It's time to return to our original test. Let's add some details that we expect our session class to follow. We will add a helper method to group a series of tests together. Use your experience with Cocoa to walk you through the tests you will need to write. We want to create an `NSURLSession` based on an `NSURLSessionConfiguration`. We will use that `NSURLSession` to create an `NSURLSessionTask`.
 
 `NetworkSessionTestCase.swift`
 ```
@@ -620,7 +602,7 @@ Command-U. Test crashes. The test-double has no block to fire. There is a subtle
 }
 ```
 
-This code makes our test pass, but is clearly not correct. Let's look at our test a little more closely. We want to make our test explicit about when we expect our completion handler to fire.
+Command-U. This code makes our test pass, but is clearly not correct. Let's look at our test a little more closely. We want to make our test explicit about when we expect our completion handler to fire.
 
 `NetworkSessionTestCase.swift`
 ```
@@ -668,7 +650,7 @@ Command-U. Test fails. Our test tries to prove that our completion handler is no
 }
 ```
 
-Command-U. Test passes. This exercise demonstrates an important point. Practicing TDD does not imply your code will be free of any bugs. Writing app code to pass your test code does not mean very much when your test code is testing for the wrong thing. You still have to be alert and rigorous when writing your test code.
+Command-U. Test passes. This exercise demonstrates an important point. Practicing TDD does not imply your code will be free of any bugs. Writing app code to pass your test code does not mean very much when your test code is testing for the wrong thing. You still have to be alert and rigorous when writing your test code. Experience will be your guide.
 
 Let's take care of one more detail before we move on. We'll add a method to our class for canceling a network session after it has been created. Start by updating your `TDD_NetworkSession_SessionType` protocol to include the method we will use to cancel our `NSURLSession`.
 
@@ -746,36 +728,20 @@ The only job for our test-double is to remember if this function was called. All
 
 Here is the test.
 
-```
-func assertCancel() {
-    
-    self.session.cancel()
-    
-    XCTAssert(NetworkSession_SessionTestDouble_Session!.didInvalidateAndCancel)
-    
-}
+> We stated earlier that we will try to architect our tests to each test one public method from our library class. We want to test the effects of canceling a network session after we have requested a task. It is acceptable for us to call both methods in sequence for our test.
 
-func testTask() {
+```
+extension NetworkSessionTestCase {
     
-    var didAssertData = false
-    
-    self.task = self.session.taskWithRequest(self.request) {(data, response, error) in
+    func testCancel() {
         
-        self.assertData(data, response: response, error: error)
+        self.session.taskWithRequest(nil, completionHandler: nil)
         
-        didAssertData = true
+        self.session.cancel()
+        
+        XCTAssert(NetworkSession_SessionTestDouble_Session!.didInvalidateAndCancel)
         
     }
-    
-    self.assertSession()
-    
-    XCTAssert(didAssertData == false)
-    
-    self.assertQueue()
-    
-    XCTAssert(didAssertData)
-    
-    self.assertCancel()
     
 }
 ```
@@ -800,7 +766,9 @@ Command-U. Test passes. There is a problem with this approach. Let's modify our 
 `
 NetworkSessionTestCase.swift
 ```
-func assertCancel() {
+func testCancel() {
+    
+    self.session.taskWithRequest(nil, completionHandler: nil)
     
     let session = NetworkSession_SessionTestDouble_Session!
     
@@ -841,6 +809,8 @@ Let's update our session class.
 
 @implementation TDD_NetworkSession
 
+@synthesize session = _session;
+
 - (id <TDD_NetworkSession_SessionType>)session {
     
     return TDD_LazyPropertyWithExpression((self->_session), {
@@ -850,6 +820,30 @@ Let's update our session class.
         (self->_session) = [[[self class] sessionClass] sessionWithConfiguration: defaultSessionConfiguration delegate: 0 delegateQueue: 0];
         
     });
+    
+}
+
+- (void)setSession:(id <TDD_NetworkSession_SessionType>)session {
+    
+    TDD_PropertySetter((self->_session), session, {
+        
+        [(self->_session) invalidateAndCancel];
+        
+    }, {
+        
+        
+        
+    });
+    
+}
+
+@end
+
+@implementation TDD_NetworkSession (Cancel)
+
+- (void)cancel {
+    
+    [self setSession: 0];
     
 }
 
