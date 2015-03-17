@@ -1,4 +1,4 @@
-Our next task is to create a class that will serialize a network response to `UIImage`. This is how we will display album artwork for our table view. Let's follow the pattern from our JSON handler. We will create an image handler class that makes use of our data handler class from earlier. Create a new Objective-C library class called `TDD_NetworkImageHandler`. Create a new Swift test class called `NetworkImageHandlerTestCase`. Add one method declaration to `TDD_NetworkImageHandler`.
+Our next task is to create a class that will serialize a network response to `UIImage`. This is how we will fetch the album artwork for our table view. Let's follow the pattern from our JSON handler. We will create an image handler class that makes use of our data handler class from before. Create a new Objective-C library class called `TDD_NetworkImageHandler`. Create a new Swift test class called `NetworkImageHandlerTestCase`. Add one method declaration to `TDD_NetworkImageHandler`.
 
 `TDD_NetworkImageHandler.h`
 ```
@@ -372,7 +372,7 @@ Command-U. Our test crashes because we did not create a new image instance. Let'
 }
 ```
 
-Command-U. Our test passes. Let's look at one more detail before we finish. We are creating our image with zero scale. It looks like the Cocoa documentation is not clear if this is acceptable. Let's assume that we must query for our real scale before we serialize our data. We will query `UIScreen` for this value. Instead of speaking to `UIScreen`, let's follow with our techniques of dependency-injection and speak to a test-double class pretending to be `UIScreen`. First, create the protocol we need our test-double to follow.
+Command-U. Our test passes. Let's look at one more detail before we finish. We are creating our image with zero scale. It looks like the Cocoa documentation is not clear if this is acceptable. Let's assume that we must know our screen scale before we serialize our data. We will query `UIScreen` for this value. Instead of speaking to `UIScreen` for testing, let's follow with our techniques of dependency-injection and speak to a test-double class pretending to be `UIScreen`. First, create the protocol we need our test-double to follow.
 
 `TDD_NetworkImageHandler.h`
 ```
