@@ -534,6 +534,124 @@ Command-U. Test fails. Let's write the implementation code to query the scale va
 
 Command-U. Test passes! We should now feel confident that our image handler class is doing the correct work to return an image from valid data.
 
-A good idea now would be to take a breath and look at the architecture of what we have just completed. We started with a class that determines whether or not data is valid from a network response. We then made use of that class in two more classes. There is an alternative approach we could have gone for. Suppose that our JSON handler and our image handler inherited from a common superclass. This superclass is where we put the logic to determine if network data was valid. Instead of giving our JSON handler a class to use for data handling, our JSON handler would call to its superclass. Let's consider the implications for our tests. You write test code for arbitrary classes you define. As far as your test code is concerned, it needs to test that arbitrary class with confidence. This would imply that your tests for your JSON handler and your image handler would both need to test the functionality of your data handler. Any additional class we create to serialize network data to a new object would also need to test this functionality. By breaking the data handling to a distinct class and using dependency-injection, we only have to test the data handling functionality in one place. The rest of the time, we only have to test that our new classes are speaking correctly to our data handler.
+You might notice some similarity between `TDD_NetworkJSONHandler` and `TDD_NetworkImageHandler`. Both classes contain similar code to speak to `TDD_NetworkDataHandler`. Let's see if we can factor out some common functionality to improve the design of what we have built. Create a new Objective-C library class called `TDD_NetworkHandler`.
+
+`TDD_NetworkHandler.h`
+```
+#import "TDD_NetworkDataHandler.h"
+
+@interface TDD_NetworkHandler: NSObject
+
+@end
+```
+
+Have our JSON handler and image handler inherit from this new class.
+
+`TDD_NetworkImageHandler.h`
+```
+#import "TDD_NetworkHandler.h"
+
+@interface TDD_NetworkImageHandler: TDD_NetworkHandler
+
+@end
+```
+
+`TDD_NetworkJSONHandler.h`
+```
+#import "TDD_NetworkHandler.h"
+
+@interface TDD_NetworkJSONHandler: TDD_NetworkHandler
+
+@end
+```
+
+Command-U. Tests pass. It looks like our refactoring has not broken any of our functionality. Let's keep going.
+
+`TDD_NetworkHandler.h`
+```
+@protocol TDD_NetworkHandler_DataHandlerType <NSObject>
+
++ (NSData *)dataWithResponse:(TDD_NetworkResponse *)response error:(NSError *__autoreleasing*)error;
+
+@end
+
+@interface TDD_NetworkHandler (Class)
+
++ (Class <TDD_NetworkHandler_DataHandlerType>)dataHandlerClass;
+
+@end
+```
+
+`TDD_NetworkHandler.m`
+```
+@implementation TDD_NetworkHandler (Class)
+
++ (Class <TDD_NetworkHandler_DataHandlerType>)dataHandlerClass {
+    
+    return [TDD_NetworkDataHandler class];
+    
+}
+
+@end
+```
+
+Command-U. Tests pass. Let's remove the code from our image handler and JSON handler to return a data handler class.
+
+`TDD_NetworkImageHandler.h`
+```
+@interface TDD_NetworkImageHandler (Class)
+
++ (Class <TDD_NetworkImageHandler_ImageType>)imageClass;
++ (Class <TDD_NetworkImageHandler_ScreenType>)screenClass;
+
+@end
+```
+
+`TDD_NetworkImageHandler.m`
+```
+@implementation TDD_NetworkImageHandler (Class)
+
++ (Class <TDD_NetworkImageHandler_ImageType>)imageClass {
+    
+    return [UIImage class];
+    
+}
+
++ (Class <TDD_NetworkImageHandler_ScreenType>)screenClass {
+    
+    return [UIScreen class];
+    
+}
+
+@end
+```
+
+`TDD_NetworkJSONHandler.h`
+```
+@interface TDD_NetworkJSONHandler (Class)
+
++ (Class <TDD_NetworkJSONHandler_JSONSerializationType>)jsonSerializationClass;
+
+@end
+```
+
+`TDD_NetworkJSONHandler.m`
+```
+@implementation TDD_NetworkJSONHandler (Class)
+
++ (Class <TDD_NetworkJSONHandler_JSONSerializationType>)jsonSerializationClass {
+    
+    return [NSJSONSerialization class];
+    
+}
+
+@end
+```
+
+Command-U. Tests pass. We can now remove the data handler protocols that we defined in our image handler and our JSON handler. Just make your two data handler test-double classes conform to `TDD_NetworkHandler_DataHandlerType`.
+
+You are beginning to see how TDD enables you to feel confident when you refactor your application. You are still using the same tests that you always have. Run those tests at each step of your refactoring. Your tests will tell you when your refactoring has broken the functionality that your tests expected.
+
+A good idea now would be to take a breath and look at the architecture of what we have just completed. We started with a class that determines whether or not data is valid from a network response. We then made use of that class in two more classes. There is an alternative approach we could have gone for. Suppose that our JSON handler and our image handler inherited from a common superclass. This superclass is where we wrote the logic to determine if network data was valid. Instead of giving our JSON handler a class to use for data handling, our JSON handler already knows how to handler data on its own. Let's consider the implications for our tests. You write test code for arbitrary classes you define. As far as your test code is concerned, it needs to test that arbitrary class with confidence. This would imply that your tests for your JSON handler and your image handler would both need to test the functionality of your data handler. Any additional class we create to serialize network data to a new object would also need to test this functionality. By breaking the data handling to a distinct class and using dependency-injection, we only have to test the data handling functionality in one place. The rest of the time, we only have to test that our new classes are speaking correctly to our data handler.
 
 This is an example of creating clean test code that influences the design decisions you make in your app code. Many developers who never practice or study TDD create software where class hierarchies are narrow, but deep. After learning TDD, those developers will create software where class hierarchies are wide, but shallow.
