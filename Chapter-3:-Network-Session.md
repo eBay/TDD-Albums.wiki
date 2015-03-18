@@ -55,7 +55,7 @@ Command-U. Test crashes. Write the implementation.
 @end
 ```
 
-Command-U. Test passes. There are a couple of Cocoa classes our class will need to work from. We need to talk to `NSURLSession` and `NSURLSessionConfiguration`. We will continue with the pattern of dependency-injection and test-double classes. We will fake these Cocoa classes when we test. Let's start with `NSURLSessionConfiguration`. We'll create a protocol that we expect our test-double class to conform to.
+Command-U. Test passes. There are two more Cocoa classes our class will need to work from. We need to talk to `NSURLSession` and `NSURLSessionConfiguration`. We will continue with the pattern of dependency-injection and test-double classes. We will fake these Cocoa classes when we test. Let's start with `NSURLSessionConfiguration`. We'll create a protocol that we expect our test-double class to conform to.
 
 `TDD_NetworkSession.h`
 ```
@@ -822,6 +822,32 @@ Let's update our session class.
     });
     
 }
+
+@end
+```
+
+Command-U. Test passes. There is another subtle issue with our implementation that should be fixed. Here is a quick test to show us where the problem is.
+
+`NetworkSessionTestCase.swift`
+```
+extension NetworkSessionTestCase {
+    
+    func testCancelByItself() {
+        
+        self.session.cancel()
+        
+        XCTAssert(NetworkSession_SessionTestDouble_Session == nil)
+        
+    }
+    
+}
+```
+
+Command-U. Test fails. Calling our `cancel` method is causing our session to create an `NSURLSession`. This is more work than necessary. We should write our implementation so that calling `cancel` when no `NSURLSession` has been created means that we do not create one. Here is a new implementation.
+
+`TDD_NetworkSession.m`
+```
+@implementation TDD_NetworkSession
 
 - (void)setSession:(id <TDD_NetworkSession_SessionType>)session {
     
