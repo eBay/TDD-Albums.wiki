@@ -764,7 +764,7 @@ Command-U. Test crashes. Let's write some implementation code to make this test 
 Command-U. Test passes. There is a problem with this approach. Let's modify our test to see where the trouble is.
 
 `
-NetworkSessionTestCase.swift
+NetworkSessionTestCase.swift`
 ```
 func testCancel() {
     
@@ -779,7 +779,7 @@ func testCancel() {
 }
 ```
 
-Command-U. Test fails. The trouble is that the `TDD_NetworkSession` is creating a new `NetworkSession_SessionTestDouble`. What `TDD_NetworkSession` should really be doing is canceling the same instance it used to request its task. We will update `TDD_NetworkSession` to keep a reference to this object.
+Command-U. Test fails. The trouble is that `TDD_NetworkSession` is creating a new `NetworkSession_SessionTestDouble`. What `TDD_NetworkSession` should really be doing is canceling the same instance it used to request its task. We will update `TDD_NetworkSession` to keep a reference to this object.
 
 There are a few handy Objective-C macro functions we will use through this tutorial. Go ahead and attach these to your project.
 
