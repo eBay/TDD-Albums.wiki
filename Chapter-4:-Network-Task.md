@@ -61,7 +61,7 @@ Command-U. Test crashes. Write your implementation.
 @end
 ```
 
-Command-U. Test passes. There are two protocols our class needs to know about.
+Command-U. Test passes. There are two protocols our class needs to know about. We will create test-double classes based on `TDD_NetworkSession` and `NSURLSessionTask`.
 
 `TDD_NetworkTask.h`
 ```
@@ -201,7 +201,7 @@ final class NetworkTaskTestDouble: TDD_NetworkTask {
 }
 ```
 
-Let's work on our test. We want our class to create a new session instance and ask that session for a task.
+Let's work on our test. We want our class to create a new instance of `NetworkTask_SessionTestDouble` and ask that session for a `NetworkTask_TaskTestDouble`.
 
 `NetworkTaskTestCase.swift`
 ```
@@ -291,7 +291,7 @@ Command-U. Test fails. We'll fix the implementation.
 @end
 ```
 
-Command-U. Test passes. Let's work on the completion handler. We want to test that the completion handler passed to our session object is correctly firing the completion handler passed to our task object.
+Command-U. Test passes. Let's work on the completion handler. We want to test that the completion handler passed to our session is correctly firing the completion handler passed to our task.
 
 `NetworkTaskTestCase.swift`
 ```
@@ -525,6 +525,8 @@ Command-U. We are still failing one test. We need to keep a reference to the ses
 
 @implementation TDD_NetworkTask
 
+@synthesize session = _session;
+
 - (id <TDD_NetworkTask_SessionType>)session {
     
     return TDD_LazyPropertyWithClass((self->_session), [[self class] sessionClass]);
@@ -534,4 +536,56 @@ Command-U. We are still failing one test. We need to keep a reference to the ses
 @end
 ```
 
-Command-U. Test passes! Our networking stack is really taking shape. Our next job is to join our task object together with the object handlers we started with. This will fetch a network response and serialize it to JSON.
+Command-U. Test passes. Let's write one more test. We want to check for the last issue we saw when creating the session class in our last chapter.
+
+`NetworkTaskTestCase.swift`
+```
+extension NetworkTaskTestCase {
+    
+    func testCancelByItself() {
+        
+        self.task.cancel()
+        
+        XCTAssert(NetworkTask_SessionTestDouble_Self == nil)
+        
+    }
+    
+}
+```
+
+Command-U. Test fails. How can we correct this?
+
+`TDD_NetworkTask.m`
+```
+@implementation TDD_NetworkTask
+
+- (void)setSession:(id<TDD_NetworkTask_SessionType>)session {
+    
+    TDD_PropertySetter((self->_session), session, {
+        
+        [(self->_session) cancel];
+        
+    }, {
+        
+        
+        
+    });
+    
+}
+
+@end
+
+@implementation TDD_NetworkTask (Cancel)
+
+- (void)cancel {
+    
+    [self setSession: 0];
+    
+    [self setTask: 0];
+    
+}
+
+@end
+```
+
+Command-U. Test passes! Our networking stack is really taking shape. Our next job is to join our task object together with the object handlers we started with. This will fetch a network response and serialize it to JSON for us.
