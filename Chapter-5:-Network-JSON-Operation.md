@@ -173,7 +173,7 @@ Command-U. Test crashes. Write your implementation.
 @end
 ```
 
-Command-U. Test passes. Let's define the test-double class that will conform to this protocol.
+Command-U. Test passes. Let's define the test-double classes that will conform to this protocol.
 
 `NetworkJSONOperationTestCase.swift`
 ```
@@ -234,29 +234,6 @@ final class NetworkJSONOperation_TaskTestDouble: NSObject, TDD_NetworkJSONOperat
     }
     
 }
-```
-
-Create a testing subclass that will work from these test-double classes.
-
-`NetworkJSONOperationTestCase.swift`
-```
-final class NetworkJSONOperationTestCase: XCTestCase {
-    
-    lazy var operation = NetworkJSONOperationTestDouble()
-    
-    override func tearDown() {
-        
-        NetworkJSONOperation_JSONHandlerTestDouble_Error = nil
-        
-        NetworkJSONOperation_JSONHandlerTestDouble_JSON = nil
-        
-        NetworkJSONOperation_JSONHandlerTestDouble_Response = nil
-        
-        NetworkJSONOperation_TaskTestDouble_Self = nil
-        
-    }
-    
-}
 
 final class NetworkJSONOperationTestDouble: TDD_NetworkJSONOperation {
     
@@ -281,7 +258,21 @@ Let's return to our test. We'll start by proving that our operation is correctly
 ```
 final class NetworkJSONOperationTestCase: XCTestCase {
     
+    lazy var operation = NetworkJSONOperationTestDouble()
+    
     lazy var request = RequestTestDouble()
+    
+    override func tearDown() {
+        
+        NetworkJSONOperation_JSONHandlerTestDouble_Error = nil
+        
+        NetworkJSONOperation_JSONHandlerTestDouble_JSON = nil
+        
+        NetworkJSONOperation_JSONHandlerTestDouble_Response = nil
+        
+        NetworkJSONOperation_TaskTestDouble_Self = nil
+        
+    }
     
 }
 
@@ -339,7 +330,23 @@ final class NetworkJSONOperationTestCase: XCTestCase {
     
     lazy var error = ErrorTestDouble()
     
+    lazy var operation = NetworkJSONOperationTestDouble()
+    
+    lazy var request = RequestTestDouble()
+    
     lazy var response = ResponseTestDouble()
+    
+    override func tearDown() {
+        
+        NetworkJSONOperation_JSONHandlerTestDouble_Error = nil
+        
+        NetworkJSONOperation_JSONHandlerTestDouble_JSON = nil
+        
+        NetworkJSONOperation_JSONHandlerTestDouble_Response = nil
+        
+        NetworkJSONOperation_TaskTestDouble_Self = nil
+        
+    }
     
 }
 
@@ -352,6 +359,14 @@ extension NetworkJSONOperationTestCase {
         XCTAssert(NetworkJSONOperation_JSONHandlerTestDouble_Response!.error! === self.error)
         
         XCTAssert(NetworkJSONOperation_JSONHandlerTestDouble_Response!.response! === self.response)
+        
+    }
+    
+    func assertTask() {
+        
+        XCTAssert(NetworkJSONOperation_TaskTestDouble_Self!.request! === self.request)
+        
+        NetworkJSONOperation_TaskTestDouble_Self!.completionHandler!(self.data, self.response, self.error)
         
     }
     
@@ -405,7 +420,7 @@ Command-U. Test crashes. Write an implementation.
 @end
 ```
 
-Command-U. Test passes. We still need to test that our completion handler is firing with the appropriate JSON and error.
+Command-U. Test passes. We still need to test that our operation completion handler is firing with the appropriate JSON and error.
 
 `NetworkJSONOperationTestCase.swift`
 ```
@@ -542,6 +557,8 @@ Command-U. Our test is still failing. We need an instance variable to hold a ref
 
 @implementation TDD_NetworkJSONOperation
 
+@synthesize task = _task;
+
 - (id <TDD_NetworkJSONOperation_TaskType>)task {
     
     return TDD_LazyPropertyWithClass((self->_task), [[self class] taskClass]);
@@ -551,4 +568,54 @@ Command-U. Our test is still failing. We need an instance variable to hold a ref
 @end
 ```
 
-Command-U. Test passes. We now have a class that will asynchronously load a JSON object from the network. We never once had to make a real network request to test if class is behaving correctly. Our next job will be to create a class for loading a network image.
+Command-U. Test passes. Let's remember to test for the case when `cancel` is called before our operation has begun.
+
+`NetworkJSONOperationTestCase.swift`
+```
+extension NetworkJSONOperationTestCase {
+    
+    func testCancelByItself() {
+        
+        self.operation.cancel()
+        
+        XCTAssert(NetworkJSONOperation_TaskTestDouble_Self == nil)
+        
+    }
+    
+}
+```
+
+Command-U. Test fails. Let's write an implementation to pass.
+
+`TDD_NetworkJSONOperation.m`
+```
+@implementation TDD_NetworkJSONOperation
+
+- (void)setTask:(id<TDD_NetworkJSONOperation_TaskType>)task {
+    
+    TDD_PropertySetter((self->_task), task, {
+        
+        [(self->_task) cancel];
+        
+    }, {
+        
+        
+        
+    });
+    
+}
+
+@end
+
+@implementation TDD_NetworkJSONOperation (Cancel)
+
+- (void)cancel {
+    
+    [self setTask: 0];
+    
+}
+
+@end
+```
+
+Command-U. Test passes! We now have a class that will asynchronously load a JSON object from the network. We never once had to make a real network request to test if our class is behaving correctly. Our next job will be to create a class for loading a network image.
