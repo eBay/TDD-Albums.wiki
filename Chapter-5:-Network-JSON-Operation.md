@@ -173,7 +173,7 @@ Command-U. Test crashes. Write your implementation.
 @end
 ```
 
-Command-U. Test passes. Let's define the test-double classes that will conform to this protocol.
+Command-U. Test passes. Let's define the test-double classes that will conform to these protocols.
 
 `NetworkJSONOperationTestCase.swift`
 ```
@@ -407,9 +407,7 @@ Command-U. Test crashes. Write an implementation.
             
             [jsonResponse setError: error];
             
-            NSError *jsonError = 0;
-            
-            [[[strongSelf class] jsonHandlerClass] jsonWithResponse: jsonResponse error: &jsonError];
+            [[[strongSelf class] jsonHandlerClass] jsonWithResponse: jsonResponse error: 0];
             
         }
         
@@ -618,4 +616,4 @@ Command-U. Test fails. Let's write an implementation to pass.
 @end
 ```
 
-Command-U. Test passes! We now have a class that will asynchronously load a JSON object from the network. We never once had to make a real network request to test if our class is behaving correctly. Our next job will be to create a class for loading a network image.
+Command-U. Test passes! We now have a class that will asynchronously load a JSON object from the network. We never once had to make a real network request to test if our class was behaving correctly. Our next job will be to create a class for loading a network image.
