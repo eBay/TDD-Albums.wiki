@@ -230,29 +230,6 @@ final class NetworkImageOperation_TaskTestDouble: NSObject, TDD_NetworkImageOper
     }
     
 }
-```
-
-Create a testing subclass.
-
-`NetworkImageOperationTestCase.swift`
-```
-final class NetworkImageOperationTestCase: XCTestCase {
-    
-    lazy var operation = NetworkImageOperationTestDouble()
-    
-    override func tearDown() {
-        
-        NetworkImageOperation_ImageHandlerTestDouble_Error = nil
-        
-        NetworkImageOperation_ImageHandlerTestDouble_Image = nil
-        
-        NetworkImageOperation_ImageHandlerTestDouble_Response = nil
-        
-        NetworkImageOperation_TaskTestDouble_Self = nil
-        
-    }
-    
-}
 
 final class NetworkImageOperationTestDouble: TDD_NetworkImageOperation {
     
@@ -277,7 +254,21 @@ Let's work on our test.
 ```
 final class NetworkImageOperationTestCase: XCTestCase {
     
+    lazy var operation = NetworkImageOperationTestDouble()
+    
     lazy var request = RequestTestDouble()
+    
+    override func tearDown() {
+        
+        NetworkImageOperation_ImageHandlerTestDouble_Error = nil
+        
+        NetworkImageOperation_ImageHandlerTestDouble_Image = nil
+        
+        NetworkImageOperation_ImageHandlerTestDouble_Response = nil
+        
+        NetworkImageOperation_TaskTestDouble_Self = nil
+        
+    }
     
 }
 
@@ -335,7 +326,23 @@ final class NetworkImageOperationTestCase: XCTestCase {
     
     lazy var error = ErrorTestDouble()
     
+    lazy var operation = NetworkImageOperationTestDouble()
+    
+    lazy var request = RequestTestDouble()
+    
     lazy var response = ResponseTestDouble()
+    
+    override func tearDown() {
+        
+        NetworkImageOperation_ImageHandlerTestDouble_Error = nil
+        
+        NetworkImageOperation_ImageHandlerTestDouble_Image = nil
+        
+        NetworkImageOperation_ImageHandlerTestDouble_Response = nil
+        
+        NetworkImageOperation_TaskTestDouble_Self = nil
+        
+    }
     
 }
 
@@ -396,9 +403,7 @@ Command-U. Test fails. Let's write the implementation.
             
             [imageResponse setError: error];
             
-            NSError *imageError = 0;
-            
-            [[[strongSelf class] imageHandlerClass] imageWithResponse: imageResponse error: &imageError];
+            [[[strongSelf class] imageHandlerClass] imageWithResponse: imageResponse error: 0];
             
         }
         
