@@ -45,6 +45,7 @@ Command-U. Test crashes. Let's write an implementation.
 
 `TDD_TableModel.m`
 ```
+#import "TDD_Shared.h"
 #import "TDD_TableModel.h"
 
 @implementation TDD_TableModel
@@ -78,6 +79,7 @@ Command-U. Test passes. Our production `TDD_TableModel` will make use of `TDD_Al
 
 + (id <TDD_TableModel_JSONOperationType>)alloc;
 
+- (void)cancel;
 - (id <TDD_TableModel_JSONOperationType>)init;
 - (void)startWithRequest:(NSURLRequest *)request completionHandler:(TDD_NetworkJSONOperation_CompletionHandler)completionHandler;
 
@@ -161,7 +163,15 @@ final class TableModel_JSONOperationTestDouble: NSObject, TDD_TableModel_JSONOpe
     
     var completionHandler: TDD_NetworkJSONOperation_CompletionHandler?
     
+    var didCancel = false
+    
     var request: NSURLRequest?
+    
+    func cancel() {
+        
+        self.didCancel = true
+        
+    }
     
     func startWithRequest(request: NSURLRequest, completionHandler: TDD_NetworkJSONOperation_CompletionHandler) {
         
@@ -235,7 +245,7 @@ Command-U. Test crashes. Let's write a simple implementation.
 ```
 @implementation TDD_TableModel
 
-- (id <TDD_TableModel_JSONOperationType>)operation {
+- (id <TDD_TableModel_JSONOperationType>)jsonOperation {
     
     return [[[[self class] jsonOperationClass] alloc] init];
     
@@ -255,7 +265,7 @@ Command-U. Test crashes. Let's write a simple implementation.
 
 - (void)startWithCompletionHandler:(TDD_TableModel_CompletionHandler)completionHandler {
     
-    [[self operation] startWithRequest: [self request] completionHandler: 0];
+    [[self jsonOperation] startWithRequest: [self request] completionHandler: 0];
     
 }
 
@@ -315,7 +325,7 @@ Command-U. Test crashes. Let's write an implementation.
 
 - (void)startWithCompletionHandler:(TDD_TableModel_CompletionHandler)completionHandler {
     
-    [[self operation] startWithRequest: [self request] completionHandler: ^void (id json, NSError *error) {
+    [[self jsonOperation] startWithRequest: [self request] completionHandler: ^void (id json, NSError *error) {
         
         completionHandler(NO, error);
         
@@ -429,7 +439,7 @@ Command-U. Test fails. Let's work on our implementation.
 ```
 - (void)startWithCompletionHandler:(TDD_TableModel_CompletionHandler)completionHandler {
     
-    [[self operation] startWithRequest: [self request] completionHandler: ^void (id json, NSError *error) {
+    [[self jsonOperation] startWithRequest: [self request] completionHandler: ^void (id json, NSError *error) {
         
         if (json) {
             
@@ -515,7 +525,7 @@ Command-U. Test crashes. Let's work on an implementation.
     
     TDD_TableModel *__weak weakSelf = self;
     
-    [[self operation] startWithRequest: [self request] completionHandler: ^void (id json, NSError *error) {
+    [[self jsonOperation] startWithRequest: [self request] completionHandler: ^void (id json, NSError *error) {
         
         TDD_TableModel *strongSelf = weakSelf;
         
@@ -542,4 +552,120 @@ Command-U. Test crashes. Let's work on an implementation.
 @end
 ```
 
-Command-U. Tests pass.
+Command-U. Tests pass. It looks like our class is correctly serializing JSON from the network to an array of album objects. Let's wrap things up with a way to cancel our network activity after we started.
+
+`TDD_TableModel.h`
+```
+@interface TDD_TableModel (Cancel)
+
+- (void)cancel;
+
+@end
+```
+
+Write a failing test.
+
+`TableModelTestCase.swift`
+```
+extension TableModelTestCase {
+    
+    func testCancel() {
+        
+        self.model.startWithCompletionHandler(nil)
+        
+        let operation = TableModel_JSONOperationTestDouble_Self!
+        
+        self.model.cancel()
+        
+        XCTAssert(operation.didCancel)
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. Let's write an implementation.
+
+`TDD_TableModel.m`
+```
+@interface TDD_TableModel ()
+
+@property (nonatomic, strong) NSArray *albums;
+@property (nonatomic, strong) id <TDD_TableModel_JSONOperationType> jsonOperation;
+
+@end
+
+@implementation TDD_TableModel
+
+@synthesize jsonOperation = _jsonOperation;
+
+- (id <TDD_TableModel_JSONOperationType>)jsonOperation {
+    
+    return TDD_LazyPropertyWithClass((self->_jsonOperation), [[self class] jsonOperationClass]);
+    
+}
+
+@end
+
+@implementation TDD_TableModel (Cancel)
+
+- (void)cancel {
+    
+    [[self jsonOperation] cancel];
+    
+}
+
+@end
+```
+
+Command-U. That passes our test. Remember to test for what happens when `cancel` is called before `start`.
+
+`TableModelTestCase.swift`
+```
+extension TableModelTestCase {
+    
+    func testCancelByItself() {
+        
+        self.model.cancel()
+        
+        XCTAssert(TableModel_JSONOperationTestDouble_Self == nil)
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. Let's fix our implementation.
+
+`TDD_TableModel.m`
+```
+@implementation TDD_TableModel
+
+- (void)setJsonOperation:(id<TDD_TableModel_JSONOperationType>)jsonOperation {
+    
+    TDD_PropertySetter((self->_jsonOperation), jsonOperation, {
+        
+        [(self->_jsonOperation) cancel];
+        
+    }, {
+        
+        
+        
+    });
+    
+}
+
+@end
+
+@implementation TDD_TableModel (Cancel)
+
+- (void)cancel {
+    
+    [self setJsonOperation: 0];
+    
+}
+
+@end
+```
+
+Command-U. That passes our test! We're done with this class.
