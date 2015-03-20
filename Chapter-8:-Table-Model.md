@@ -446,4 +446,100 @@ Command-U. Test fails. Let's work on our implementation.
 }
 ```
 
-Command-U. Test passes.
+Command-U. Test passes. The challenge now is to test that our class is correctly creating an array of albums from this JSON. Let's start by testing that our array is created with the correct number of objects. Let's then test if the dictionary that was used to create each album matches what came from our JSON.
+
+`TableModelTestCase.swift`
+```
+func testStartSuccess() {
+    
+    var didAssertSuccess = false
+    
+    self.model.startWithCompletionHandler {(success, error) in
+        
+        XCTAssert(success)
+        
+        XCTAssert(error == nil)
+        
+        let feed = (self.json["feed"] as! [NSObject:AnyObject])
+        
+        let entry = (feed["entry"] as! [[NSObject:AnyObject]])
+        
+        XCTAssert(self.model.albums.count == entry.count)
+        
+        for index in 0...99 {
+            
+            XCTAssert(self.model.albums[index].dictionary == entry[index])
+            
+        }
+        
+        didAssertSuccess = true
+        
+    }
+    
+    self.assertOperationSuccess()
+    
+    XCTAssert(didAssertSuccess)
+    
+}
+```
+
+Command-U. Test crashes. Let's work on an implementation.
+
+`TDD_TableModel.m`
+```
+@interface TDD_TableModel ()
+
+@property (nonatomic, strong) NSArray *albums;
+
+@end
+
+@implementation TDD_TableModel (Start)
+
+- (void)json:(id)json {
+    
+    NSMutableArray *newArray = [[NSMutableArray alloc] init];
+    
+    [[[json objectForKey: @"feed"] objectForKey: @"entry"] enumerateObjectsUsingBlock: ^void (NSDictionary *dictionary, NSUInteger index, BOOL *stop) {
+        
+        id <TDD_TableModel_AlbumType> album = [[[[self class] albumClass] alloc] initWithDictionary: dictionary];
+        
+        [newArray addObject: album];
+        
+    }];
+    
+    [self setAlbums: newArray];
+    
+}
+
+- (void)startWithCompletionHandler:(TDD_TableModel_CompletionHandler)completionHandler {
+    
+    TDD_TableModel *__weak weakSelf = self;
+    
+    [[self operation] startWithRequest: [self request] completionHandler: ^void (id json, NSError *error) {
+        
+        TDD_TableModel *strongSelf = weakSelf;
+        
+        if (strongSelf) {
+            
+            if (json) {
+                
+                [strongSelf json: json];
+                
+                completionHandler(YES, 0);
+                
+            } else {
+                
+                completionHandler(NO, error);
+                
+            }
+            
+        }
+        
+    }];
+    
+}
+
+@end
+```
+
+Command-U. Tests pass.
