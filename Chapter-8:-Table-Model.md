@@ -198,6 +198,12 @@ final class TableModelTestCase: XCTestCase {
     
     lazy var model = TableModelTestDouble()
     
+    override func tearDown() {
+        
+        TableModel_JSONOperationTestDouble_Self = nil
+        
+    }
+    
 }
 
 extension TableModelTestCase {
@@ -239,13 +245,17 @@ Command-U. Test crashes. Let's write a simple implementation.
 
 @implementation TDD_TableModel (Start)
 
-- (void)startWithCompletionHandler:(TDD_TableModel_CompletionHandler)completionHandler {
+- (NSURLRequest *)request {
     
     NSURL *url = [[NSURL alloc] initWithString: @"https://itunes.apple.com/us/rss/topalbums/limit=100/json"];
     
-    NSURLRequest *request = [[NSURLRequest alloc] initWithURL: url];
+    return [[NSURLRequest alloc] initWithURL: url];
     
-    [[self operation] startWithRequest: request completionHandler: 0];
+}
+
+- (void)startWithCompletionHandler:(TDD_TableModel_CompletionHandler)completionHandler {
+    
+    [[self operation] startWithRequest: [self request] completionHandler: 0];
     
 }
 
@@ -276,7 +286,7 @@ extension TableModelTestCase {
     
     func testStartError() {
         
-        var didAssertSuccess = false
+        var didAssertError = false
         
         self.model.startWithCompletionHandler {(success, error) in
             
@@ -284,13 +294,13 @@ extension TableModelTestCase {
             
             XCTAssert(error! === self.error)
             
-            didAssertSuccess = true
+            didAssertError = true
             
         }
         
         self.assertOperationError()
         
-        XCTAssert(didAssertSuccess)
+        XCTAssert(didAssertError)
         
     }
     
@@ -305,11 +315,7 @@ Command-U. Test crashes. Let's write an implementation.
 
 - (void)startWithCompletionHandler:(TDD_TableModel_CompletionHandler)completionHandler {
     
-    NSURL *url = [[NSURL alloc] initWithString: @"https://itunes.apple.com/us/rss/topalbums/limit=100/json"];
-    
-    NSURLRequest *request = [[NSURLRequest alloc] initWithURL: url];
-    
-    [[self operation] startWithRequest: request completionHandler: ^void (id json, NSError *error) {
+    [[self operation] startWithRequest: [self request] completionHandler: ^void (id json, NSError *error) {
         
         completionHandler(NO, error);
         
@@ -335,7 +341,7 @@ Command-U. Test passes. Our class will define a property for its array of album 
 ```
 func testStartError() {
     
-    var didAssertSuccess = false
+    var didAssertError = false
     
     self.model.startWithCompletionHandler {(success, error) in
         
@@ -345,13 +351,97 @@ func testStartError() {
         
         XCTAssert(self.model.albums == nil)
         
-        didAssertSuccess = true
+        didAssertError = true
         
     }
     
     self.assertOperationError()
     
-    XCTAssert(didAssertSuccess)
+    XCTAssert(didAssertError)
+    
+}
+```
+
+Command-U. Test passes. Let's define what happens when valid JSON is returned. We will test using the same JSON file we saved from the previous chapter.
+
+`TableModelTestCase.swift`
+```
+final class TableModelTestCase: XCTestCase {
+    
+    lazy var error = ErrorTestDouble()
+    
+    lazy var json: NSDictionary = {
+        
+        let url = NSBundle(identifier: "com.ebay.AlbumsTests")!.URLForResource("Albums", withExtension: "json")!
+        
+        let data = NSData(contentsOfURL: url, options: nil, error: nil)!
+        
+        return (NSJSONSerialization.JSONObjectWithData(data, options: nil, error: nil)! as! NSDictionary)
+        
+        }()
+    
+    lazy var model = TableModelTestDouble()
+    
+    override func tearDown() {
+        
+        TableModel_JSONOperationTestDouble_Self = nil
+        
+    }
+    
+}
+
+extension TableModelTestCase {
+    
+    func assertOperationSuccess() {
+        
+        self.assertOperation()
+        
+        TableModel_JSONOperationTestDouble_Self!.completionHandler!(self.json, self.error)
+        
+    }
+    
+    func testStartSuccess() {
+        
+        var didAssertSuccess = false
+        
+        self.model.startWithCompletionHandler {(success, error) in
+            
+            XCTAssert(success)
+            
+            XCTAssert(error == nil)
+            
+            didAssertSuccess = true
+            
+        }
+        
+        self.assertOperationSuccess()
+        
+        XCTAssert(didAssertSuccess)
+        
+    }
+    
+}
+```
+
+Command-U. Test fails. Let's work on our implementation.
+
+`TDD_TableModel.m`
+```
+- (void)startWithCompletionHandler:(TDD_TableModel_CompletionHandler)completionHandler {
+    
+    [[self operation] startWithRequest: [self request] completionHandler: ^void (id json, NSError *error) {
+        
+        if (json) {
+            
+            completionHandler(YES, 0);
+            
+        } else {
+            
+            completionHandler(NO, error);
+            
+        }
+        
+    }];
     
 }
 ```
