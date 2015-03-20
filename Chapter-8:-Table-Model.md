@@ -320,4 +320,40 @@ Command-U. Test crashes. Let's write an implementation.
 @end
 ```
 
+Command-U. Test passes. Our class will define a property for its array of album objects. Let's add that array and test that it is empty when no JSON is returned.
+
+`TDD_TableModel.h`
+```
+@interface TDD_TableModel: NSObject
+
+@property (nonatomic, readonly) NSArray *albums;
+
+@end
+```
+
+`TableModelTestCase.swift`
+```
+func testStartError() {
+    
+    var didAssertSuccess = false
+    
+    self.model.startWithCompletionHandler {(success, error) in
+        
+        XCTAssert(success == false)
+        
+        XCTAssert(error! === self.error)
+        
+        XCTAssert(self.model.albums == nil)
+        
+        didAssertSuccess = true
+        
+    }
+    
+    self.assertOperationError()
+    
+    XCTAssert(didAssertSuccess)
+    
+}
+```
+
 Command-U. Test passes.
