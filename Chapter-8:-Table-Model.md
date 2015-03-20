@@ -202,7 +202,7 @@ final class TableModelTestCase: XCTestCase {
 
 extension TableModelTestCase {
     
-    func assertRequest() {
+    func assertOperation() {
         
         XCTAssert(TableModel_JSONOperationTestDouble_Self!.request!.URL!.absoluteString == "https://itunes.apple.com/us/rss/topalbums/limit=100/json")
         
@@ -216,7 +216,7 @@ extension TableModelTestCase {
         
         self.model.startWithCompletionHandler(nil)
         
-        self.assertRequest()
+        self.assertOperation()
         
     }
     
@@ -246,6 +246,74 @@ Command-U. Test crashes. Let's write a simple implementation.
     NSURLRequest *request = [[NSURLRequest alloc] initWithURL: url];
     
     [[self operation] startWithRequest: request completionHandler: 0];
+    
+}
+
+@end
+```
+
+Command-U. Test passes. We have two basic scenarios to test. The first scenario is when our `TDD_NetworkJSONOperation` returns no JSON. The second scenario is when our `TDD_NetworkJSONOperation` returns valid JSON. Let's rename `testStart` to `testStartError` and define what happens when no JSON is returned.
+
+`TableModelTestCase.swift`
+```
+final class TableModelTestCase: XCTestCase {
+    
+    lazy var error = ErrorTestDouble()
+    
+    lazy var model = TableModelTestDouble()
+    
+}
+
+extension TableModelTestCase {
+    
+    func assertOperationError() {
+        
+        self.assertOperation()
+        
+        TableModel_JSONOperationTestDouble_Self!.completionHandler!(nil, self.error)
+        
+    }
+    
+    func testStartError() {
+        
+        var didAssertSuccess = false
+        
+        self.model.startWithCompletionHandler {(success, error) in
+            
+            XCTAssert(success == false)
+            
+            XCTAssert(error! === self.error)
+            
+            didAssertSuccess = true
+            
+        }
+        
+        self.assertOperationError()
+        
+        XCTAssert(didAssertSuccess)
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. Let's write an implementation.
+
+`TDD_TableModel.m`
+```
+@implementation TDD_TableModel (Start)
+
+- (void)startWithCompletionHandler:(TDD_TableModel_CompletionHandler)completionHandler {
+    
+    NSURL *url = [[NSURL alloc] initWithString: @"https://itunes.apple.com/us/rss/topalbums/limit=100/json"];
+    
+    NSURLRequest *request = [[NSURLRequest alloc] initWithURL: url];
+    
+    [[self operation] startWithRequest: request completionHandler: ^void (id json, NSError *error) {
+        
+        completionHandler(NO, error);
+        
+    }];
     
 }
 
