@@ -1,1 +1,1 @@
-Chapter 8: Table Model
+We're really cooking with gas now. Our networking stack is complete and we have also defined a custom object to represent every album in our table. Let's put this together and work on a new class that can make a network request and return an array of album objects.
