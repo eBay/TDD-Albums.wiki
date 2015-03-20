@@ -1,4 +1,4 @@
-We're really cooking with gas now. Our networking stack is complete and we have also defined a custom object to represent every album in our table. Let's put this together and work on a new class that can make a network request and return an array of album objects. Create a new Objective-C library class named `TDD_TableModel` and a new Swift test case class named `TableModelTestCase`. Here is your first public method.
+We're really cooking with gas now. Our networking stack is complete and we have defined a custom object to represent every album in our table. Let's put this together and work on a new class that can make a network request and return an array of album objects. Create a new Objective-C library class named `TDD_TableModel` and a new Swift test case class named `TableModelTestCase`. Here is your first public method.
 
 `TDD_TableModel.h`
 ```
@@ -218,7 +218,7 @@ final class TableModelTestCase: XCTestCase {
 
 extension TableModelTestCase {
     
-    func assertOperation() {
+    func assertJSONOperation() {
         
         XCTAssert(TableModel_JSONOperationTestDouble_Self!.request!.URL!.absoluteString == "https://itunes.apple.com/us/rss/topalbums/limit=100/json")
         
@@ -232,7 +232,7 @@ extension TableModelTestCase {
         
         self.model.startWithCompletionHandler(nil)
         
-        self.assertOperation()
+        self.assertJSONOperation()
         
     }
     
@@ -272,7 +272,7 @@ Command-U. Test crashes. Let's write a simple implementation.
 @end
 ```
 
-Command-U. Test passes. We have two basic scenarios to test. The first scenario is when our `TDD_NetworkJSONOperation` returns no JSON. The second scenario is when our `TDD_NetworkJSONOperation` returns valid JSON. Let's rename `testStart` to `testStartError` and define what happens when no JSON is returned.
+Command-U. Test passes. We have two basic scenarios to test. The first scenario is when our `TDD_NetworkJSONOperation` returns no JSON. The second scenario is when our `TDD_NetworkJSONOperation` returns valid JSON. Let's rename `testStart` to `testStartError` and define the behavior when no JSON is returned.
 
 `TableModelTestCase.swift`
 ```
@@ -286,9 +286,9 @@ final class TableModelTestCase: XCTestCase {
 
 extension TableModelTestCase {
     
-    func assertOperationError() {
+    func assertJSONOperationError() {
         
-        self.assertOperation()
+        self.assertJSONOperation()
         
         TableModel_JSONOperationTestDouble_Self!.completionHandler!(nil, self.error)
         
@@ -308,7 +308,7 @@ extension TableModelTestCase {
             
         }
         
-        self.assertOperationError()
+        self.assertJSONOperationError()
         
         XCTAssert(didAssertError)
         
@@ -336,7 +336,7 @@ Command-U. Test crashes. Let's write an implementation.
 @end
 ```
 
-Command-U. Test passes. Our class will define a property for its array of album objects. Let's add that array and test that it is empty when no JSON is returned.
+Command-U. Test passes. Our class will define a property for its array of album objects. Let's add that array and test that it is `nil` when no JSON is returned.
 
 `TDD_TableModel.h`
 ```
@@ -365,7 +365,7 @@ func testStartError() {
         
     }
     
-    self.assertOperationError()
+    self.assertJSONOperationError()
     
     XCTAssert(didAssertError)
     
@@ -402,9 +402,9 @@ final class TableModelTestCase: XCTestCase {
 
 extension TableModelTestCase {
     
-    func assertOperationSuccess() {
+    func assertJSONOperationSuccess() {
         
-        self.assertOperation()
+        self.assertJSONOperation()
         
         TableModel_JSONOperationTestDouble_Self!.completionHandler!(self.json, self.error)
         
@@ -424,7 +424,7 @@ extension TableModelTestCase {
             
         }
         
-        self.assertOperationSuccess()
+        self.assertJSONOperationSuccess()
         
         XCTAssert(didAssertSuccess)
         
@@ -476,7 +476,7 @@ func testStartSuccess() {
         
         XCTAssert(self.model.albums.count == entry.count)
         
-        for index in 0...99 {
+        for index in 0..<entry.count {
             
             XCTAssert(self.model.albums[index].dictionary == entry[index])
             
@@ -486,7 +486,7 @@ func testStartSuccess() {
         
     }
     
-    self.assertOperationSuccess()
+    self.assertJSONOperationSuccess()
     
     XCTAssert(didAssertSuccess)
     
@@ -573,11 +573,11 @@ extension TableModelTestCase {
         
         self.model.startWithCompletionHandler(nil)
         
-        let operation = TableModel_JSONOperationTestDouble_Self!
+        let jsonOperation = TableModel_JSONOperationTestDouble_Self!
         
         self.model.cancel()
         
-        XCTAssert(operation.didCancel)
+        XCTAssert(jsonOperation.didCancel)
         
     }
     
@@ -618,7 +618,7 @@ Command-U. Test crashes. Let's write an implementation.
 @end
 ```
 
-Command-U. That passes our test. Remember to test for what happens when `cancel` is called before `start`.
+Command-U. That passes our test. Remember to test for what happens when `cancel` is called before `startWithCompletionHandler:`.
 
 `TableModelTestCase.swift`
 ```
@@ -668,4 +668,4 @@ Command-U. Test crashes. Let's fix our implementation.
 @end
 ```
 
-Command-U. That passes our test! We're done with this class.
+Command-U. That passes our test! We're done with this class. Our next step is to work on the user-interface elements of our table view.
