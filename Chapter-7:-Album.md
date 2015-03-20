@@ -67,7 +67,7 @@ Command-U. Test crashes. Write an implementation.
 @end
 ```
 
-Command-U. Test passes. We're going to want to run our test against some real iTunes Server data. That does not mean we need to make a network request every time we test. We are going to fetch the data and include that in our testing bundle. Each time the test executes, we will test it against that data we retrieved.
+Command-U. Test passes. We're going to want to run our test against some real iTunes Server data. That does not mean we need to make a network request every time we test. We are going to fetch the data once and include that in our testing bundle. Each time the test executes, we will test it against that data we already retrieved.
 
 Go ahead and open the iTunes feed located [here](https://itunes.apple.com/us/rss/topalbums/limit=100/json). Save this result to a plain-text JSON file. Import this JSON file to your project and make sure it is attached to your test bundle target.
 
@@ -153,4 +153,6 @@ Command-U. Test crashes. Let's fix our implementation.
 }
 ```
 
-Command-U. Test passes.
+Command-U. Test passes. That's all we need for this class. Our next goal will be to combine the job of fetching JSON from the network with serializing that JSON to an array of custom album objects.
+
+> You might have noticed a slightly different approach we took for testing this class. This is the first chance we have had to look at two perspectives on TDD: *Classic School* and *London School*. Most of the TDD we have practiced up to this point would fall under the techniques of the London School. The TDD we used for `TDD_Album` would be considered part of the Classic School. A thorough presentation of both perspectives is outside the scope of this tutorial. In simple terms, Classic TDD is about testing *algorithms* and London TDD is about testing *interactions*. To put it another way, Classic TDD is often concerned with testing *value* equality and London TDD is often concerned with testing *reference* equality. This tutorial will skew more to using London TDD when appropriate. That does not mean that London TDD is always the best tool for the job. Experience will be your guide.
