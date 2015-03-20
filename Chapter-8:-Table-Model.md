@@ -129,4 +129,127 @@ Command-U. Test crashes. Write your implementation.
 @end
 ```
 
-Command-U. Tests pass.
+Command-U. Tests pass. Let's define the test-double classes that will conform to these protocols.
+
+`TableModelTestCase.swift`
+```
+final class TableModel_AlbumTestDouble: NSObject, TDD_TableModel_AlbumType {
+    
+    var dictionary: NSDictionary?
+    
+    convenience init(dictionary: [NSObject:AnyObject]) {
+        
+        self.init()
+        
+        self.dictionary = dictionary
+        
+    }
+    
+}
+
+var TableModel_JSONOperationTestDouble_Self: TableModel_JSONOperationTestDouble?
+
+final class TableModel_JSONOperationTestDouble: NSObject, TDD_TableModel_JSONOperationType {
+    
+    override init() {
+        
+        super.init()
+        
+        TableModel_JSONOperationTestDouble_Self = self
+        
+    }
+    
+    var completionHandler: TDD_NetworkJSONOperation_CompletionHandler?
+    
+    var request: NSURLRequest?
+    
+    func startWithRequest(request: NSURLRequest, completionHandler: TDD_NetworkJSONOperation_CompletionHandler) {
+        
+        self.request = request
+        
+        self.completionHandler = completionHandler
+        
+    }
+    
+}
+
+final class TableModelTestDouble: TDD_TableModel {
+    
+    override class func albumClass() -> AnyClass {
+        
+        return TableModel_AlbumTestDouble.self
+        
+    }
+    
+    override class func jsonOperationClass() -> AnyClass {
+        
+        return TableModel_JSONOperationTestDouble.self
+        
+    }
+    
+}
+```
+
+We can now return to our test. Let's start by testing that we are correctly creating a `TableModel_JSONOperationTestDouble`.
+
+`TableModelTestCase.swift`
+```
+final class TableModelTestCase: XCTestCase {
+    
+    lazy var model = TableModelTestDouble()
+    
+}
+
+extension TableModelTestCase {
+    
+    func assertRequest() {
+        
+        XCTAssert(TableModel_JSONOperationTestDouble_Self!.request!.URL!.absoluteString == "https://itunes.apple.com/us/rss/topalbums/limit=100/json")
+        
+        XCTAssert(TableModel_JSONOperationTestDouble_Self!.request!.cachePolicy == NSURLRequestCachePolicy.UseProtocolCachePolicy)
+        
+        XCTAssert(TableModel_JSONOperationTestDouble_Self!.request!.timeoutInterval == 60.0)
+        
+    }
+    
+    func testStart() {
+        
+        self.model.startWithCompletionHandler(nil)
+        
+        self.assertRequest()
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. Let's write a simple implementation.
+
+`TDD_TableModel.m`
+```
+@implementation TDD_TableModel
+
+- (id <TDD_TableModel_JSONOperationType>)operation {
+    
+    return [[[[self class] jsonOperationClass] alloc] init];
+    
+}
+
+@end
+
+@implementation TDD_TableModel (Start)
+
+- (void)startWithCompletionHandler:(TDD_TableModel_CompletionHandler)completionHandler {
+    
+    NSURL *url = [[NSURL alloc] initWithString: @"https://itunes.apple.com/us/rss/topalbums/limit=100/json"];
+    
+    NSURLRequest *request = [[NSURLRequest alloc] initWithURL: url];
+    
+    [[self operation] startWithRequest: request completionHandler: 0];
+    
+}
+
+@end
+```
+
+Command-U. Test passes.
