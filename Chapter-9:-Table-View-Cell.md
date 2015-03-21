@@ -5,6 +5,7 @@ All of our work has been at the model level. We're ready to build our first view
 @import UIKit;
 
 #import "TDD_Album.h"
+#import "TDD_NetworkImageOperation.h"
 
 @protocol TDD_TableViewCell_AlbumType <NSObject>
 
@@ -133,4 +134,55 @@ Command-U. Test fails. Let's write an implementation.
 @end
 ```
 
-Command-U. Tests pass.
+Command-U. Tests pass. Our next challenge is to test that each cell is requesting an image when we give it a valid album. Our cell will make use of `TDD_NetworkImageOperation`. Let's make a test-double class we will use for testing. Start with a protocol.
+
+`TDD_TableViewCell.h`
+```
+@protocol TDD_TableViewCell_ImageOperationType <NSObject>
+
++ (id <TDD_TableViewCell_ImageOperationType>)alloc;
+
+- (void)cancel;
+- (id <TDD_TableViewCell_ImageOperationType>)init;
+- (void)startWithRequest:(NSURLRequest *)request completionHandler:(TDD_NetworkImageOperation_CompletionHandler)completionHandler;
+
+@end
+
+@interface TDD_TableViewCell (Class)
+
++ (Class <TDD_TableViewCell_ImageOperationType>)imageOperationClass;
+
+@end
+```
+
+Write a failing test.
+
+`TableViewCellTestCase.swift`
+```
+extension TableViewCellTestCase {
+    
+    func testClass() {
+        
+        XCTAssert(TDD_TableViewCell.imageOperationClass()! === TDD_NetworkImageOperation.self)
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. Write your implementation.
+
+`TDD_TableViewCell.m`
+```
+@implementation TDD_TableViewCell (Class)
+
++ (Class <TDD_TableViewCell_ImageOperationType>)imageOperationClass {
+    
+    return [TDD_NetworkImageOperation class];
+    
+}
+
+@end
+```
+
+Command-U. Test passes.
