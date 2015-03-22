@@ -547,4 +547,80 @@ Command-U. Test fails. It looks like our implementation is not completely correc
 @end
 ```
 
+Command-U. Tests pass. One more optimization would be to prove that passing an album with no defined image to a new cell does not create a new image operation. Let's write the test.
+
+`TableViewCellTestCase.swift`
+```
+extension TableViewCellTestCase {
+    
+    func assertAlbumBlankByItself() {
+        
+        self.cell.album = self.blank
+        
+        self.assertCell(self.blank)
+        
+        XCTAssert(TableViewCell_ImageOperationTestDouble_Self == nil)
+        
+    }
+    
+    func testAlbum() {
+        
+        self.assertAlbumBlankByItself()
+        
+        self.assertAlbumBeachBoys()
+        
+        self.assertAlbumBeatles()
+        
+        self.assertAlbumBlank()
+        
+    }
+    
+}
+```
+
+Command-U. Test fails. Let's fix our implementation to prevent our instance variable from being created.
+
+`TDD_TableViewCell.m`
+```
+@implementation TDD_TableViewCell
+
+- (void)reloadImage {
+    
+    [[self imageView] setImage: 0];
+    
+    if ([[self album] image]) {
+        
+        TDD_TableViewCell *__weak weakSelf = self;
+        
+        [[self imageOperation] startWithRequest: [self request] completionHandler: ^void (id image, NSError *error) {
+            
+            [[weakSelf imageView] setImage: image];
+            
+        }];
+        
+    } else {
+        
+        [self setImageOperation: 0];
+        
+    }
+    
+}
+
+- (void)setImageOperation:(id<TDD_TableViewCell_ImageOperationType>)imageOperation {
+    
+    TDD_PropertySetter((self->_imageOperation), imageOperation, {
+        
+        [(self->_imageOperation) cancel];
+        
+    }, {
+        
+        
+        
+    });
+    
+}
+
+@end
+```
+
 Command-U. Tests pass.
