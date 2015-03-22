@@ -362,4 +362,4 @@ Command-U. Test crashes. Let's work on making this pass.
 @end
 ```
 
-Command-U. Test pass.
+Command-U. Tests pass.
