@@ -55,7 +55,7 @@ final class TableViewCellTestCase: XCTestCase {
 }
 ```
 
-We want the artist name to be displayed as the title of the cell. We want the album name to be displayed as the subtitle. We want the image to remain `nil` for now. Let's write a series of tests to define this behavior. Table view cells are frequently reused by Cocoa. We should test in a way that every cell can display a new album if it has to. Let's also make sure our cell works when we give it a `nil` album.
+We want the artist name to be displayed as the title of the cell. We want the album name to be displayed as the subtitle. We want the image to remain `nil` for now. Let's write a series of tests to define this behavior. Table view cells are frequently reused by Cocoa. We should test to prove that every cell can display a new album if it has to.
 
 `TableViewCellTestCase.swift`
 ```
@@ -87,14 +87,6 @@ extension TableViewCellTestCase {
         
     }
     
-    func assertAlbumNil() {
-        
-        self.cell.album = nil
-        
-        self.assertCell(nil)
-        
-    }
-    
     func assertCell(album: TDD_TableViewCell_AlbumType?) {
         
         XCTAssert(self.cell.textLabel!.text == album?.artist)
@@ -110,8 +102,6 @@ extension TableViewCellTestCase {
         self.assertAlbumBeachBoys()
         
         self.assertAlbumBeatles()
-        
-        self.assertAlbumNil()
         
     }
     
@@ -252,7 +242,7 @@ final class TableViewCellTestDouble: TDD_TableViewCell {
 }
 ```
 
-Let's start by testing that cells are starting image operations for album objects. Let's also test that passing a `nil` album object cancels an active image operation.
+Let's start by testing that cells are starting image operations for album objects.
 
 `TableViewCellTestCase.swift`
 ```
@@ -264,7 +254,7 @@ extension TableViewCellTestCase {
         
         self.assertCell(self.beachBoys)
         
-        self.assertOperationStart(self.beachBoys)
+        self.assertOperation(self.beachBoys)
         
     }
     
@@ -274,27 +264,11 @@ extension TableViewCellTestCase {
         
         self.assertCell(self.beatles)
         
-        self.assertOperationStart(self.beatles)
+        self.assertOperation(self.beatles)
         
     }
     
-    func assertAlbumNil() {
-        
-        self.cell.album = nil
-        
-        self.assertCell(nil)
-        
-        self.assertOperationCancel()
-        
-    }
-    
-    func assertOperationCancel() {
-        
-        XCTAssert(TableViewCell_ImageOperationTestDouble_Self!.didCancel)
-        
-    }
-    
-    func assertOperationStart(album: TDD_TableViewCell_AlbumType) {
+    func assertOperation(album: TDD_TableViewCell_AlbumType) {
         
         XCTAssert(TableViewCell_ImageOperationTestDouble_Self!.request!.URL!.absoluteString == album.image)
         
@@ -311,19 +285,11 @@ Command-U. Test crashes. Let's work on making this pass.
 
 `TDD_TableViewCell.m`
 ```
-@interface TDD_TableViewCell ()
-
-@property (nonatomic, strong) id <TDD_TableViewCell_ImageOperationType> imageOperation;
-
-@end
-
 @implementation TDD_TableViewCell
-
-@synthesize imageOperation = _imageOperation;
 
 - (id <TDD_TableViewCell_ImageOperationType>)imageOperation {
     
-    return TDD_LazyPropertyWithClass((self->_imageOperation), [[self class] imageOperationClass]);
+    return [[[[self class] imageOperationClass] alloc] init];
     
 }
 
@@ -339,15 +305,7 @@ Command-U. Test crashes. Let's work on making this pass.
 
 - (void)reloadImage {
     
-    if ([[self album] image]) {
-        
-        [[self imageOperation] startWithRequest: [self request] completionHandler: 0];
-        
-    } else {
-        
-        [[self imageOperation] cancel];
-        
-    }
+    [[self imageOperation] startWithRequest: [self request] completionHandler: 0];
     
 }
 
@@ -357,6 +315,212 @@ Command-U. Test crashes. Let's work on making this pass.
     
     return [[NSURLRequest alloc] initWithURL: url];
     
+}
+
+@end
+```
+
+Command-U. Tests pass. Let's test for what happens when an image comes back from the network. We want that image to be set as the image of the cell.
+
+`TableViewCellTestCase.swift`
+```
+final class TableViewCellTestCase: XCTestCase {
+    
+    lazy var beachBoys = TableViewCell_BeachBoysAlbumTestDouble()
+    
+    lazy var beatles = TableViewCell_BeatlesAlbumTestDouble()
+    
+    lazy var cell = TableViewCellTestDouble(style: UITableViewCellStyle.Subtitle, reuseIdentifier: nil)
+    
+    lazy var image = UIImage()
+    
+}
+
+extension TableViewCellTestCase {
+    
+    func assertOperation(album: TDD_TableViewCell_AlbumType) {
+        
+        XCTAssert(TableViewCell_ImageOperationTestDouble_Self!.request!.URL!.absoluteString == album.image)
+        
+        XCTAssert(TableViewCell_ImageOperationTestDouble_Self!.request!.cachePolicy == NSURLRequestCachePolicy.UseProtocolCachePolicy)
+        
+        XCTAssert(TableViewCell_ImageOperationTestDouble_Self!.request!.timeoutInterval == 60.0)
+        
+        TableViewCell_ImageOperationTestDouble_Self!.completionHandler!(self.image, nil)
+        
+        XCTAssert(self.cell.imageView!.image! === self.image)
+        
+    }
+    
+}
+```
+
+Command-U. Test fails. Let's implement a completion handler.
+
+`TDD_TableViewCell.m`
+```
+- (void)reloadImage {
+    
+    TDD_TableViewCell *__weak weakSelf = self;
+    
+    [[self imageOperation] startWithRequest: [self request] completionHandler: ^void (id image, NSError *error) {
+        
+        [[weakSelf imageView] setImage: image];
+        
+    }];
+    
+}
+```
+
+Command-U. Our new test passes. An old test fails. Fetching an image from the network will be an asynchronous task in our production application. We want our cell to set its image to `nil` when a new album is set and the image operation is happening. Let's work on that implementation.
+
+`TDD_TableViewCell.m`
+```
+- (void)reloadImage {
+    
+    [[self imageView] setImage: 0];
+    
+    TDD_TableViewCell *__weak weakSelf = self;
+    
+    [[self imageOperation] startWithRequest: [self request] completionHandler: ^void (id image, NSError *error) {
+        
+        [[weakSelf imageView] setImage: image];
+        
+    }];
+    
+}
+```
+
+Command-U. Tests pass. There is one more scenario we need to test for. We want to define what happens when the album is set to `nil`. Let's define this with tests.
+
+`TableViewCellTestCase.swift`
+```
+extension TableViewCellTestCase {
+    
+    func assertAlbumNil() {
+        
+        self.cell.album = nil
+        
+        self.assertCell(nil)
+        
+    }
+    
+    func testAlbum() {
+        
+        self.assertAlbumBeachBoys()
+        
+        self.assertAlbumBeatles()
+        
+        self.assertAlbumNil()
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. It looks like this has to do with us creating an `NSURL` from a `nil` string. Let's fix our implementation to stop this from happening.
+
+`TDD_TableViewCell.m`
+```
+- (void)reloadImage {
+    
+    [[self imageView] setImage: 0];
+    
+    if ([[self album] image]) {
+        
+        TDD_TableViewCell *__weak weakSelf = self;
+        
+        [[self imageOperation] startWithRequest: [self request] completionHandler: ^void (id image, NSError *error) {
+            
+            [[weakSelf imageView] setImage: image];
+            
+        }];
+        
+    }
+    
+}
+```
+
+Command-U. Tests pass. Suppose that our cell starts to download the image for one album and we set a new album before the image operation completes. We want the first album to stop downloading. Let's define that behavior.
+
+`TableViewCellTestCase.swift`
+```
+extension TableViewCellTestCase {
+    
+    func assertAlbumNil() {
+        
+        self.cell.album = nil
+        
+        self.assertCell(nil)
+        
+        XCTAssert(TableViewCell_ImageOperationTestDouble_Self!.didCancel)
+        
+    }   
+}
+```
+
+Command-U. Test fails. Let's work on the implementation.
+
+`TDD_TableViewCell.m`
+```
+- (void)reloadImage {
+    
+    [[self imageView] setImage: 0];
+    
+    if ([[self album] image]) {
+        
+        TDD_TableViewCell *__weak weakSelf = self;
+        
+        [[self imageOperation] startWithRequest: [self request] completionHandler: ^void (id image, NSError *error) {
+            
+            [[weakSelf imageView] setImage: image];
+            
+        }];
+        
+    } else {
+        
+        [[self imageOperation] cancel];
+        
+    }
+    
+}
+```
+
+Command-U. Tests pass. A closer look at our test shows us that we might need a little more work to prove that the operation being cancelled is the same one that was started by the previous album. Here's what the new test looks like.
+
+`TableViewCellTestCase.swift`
+```
+func assertAlbumNil() {
+    
+    let imageOperation = TableViewCell_ImageOperationTestDouble_Self!
+    
+    self.cell.album = nil
+    
+    self.assertCell(nil)
+    
+    XCTAssert(imageOperation.didCancel)
+    
+}
+```
+
+Command-U. Test fails. It looks like our implementation is not completely correct. Let's define an instance variable to keep a reference to the image operation.
+
+`TDD_TableViewCell.m`
+```
+@interface TDD_TableViewCell ()
+
+@property (nonatomic, strong) id <TDD_TableViewCell_ImageOperationType> imageOperation;
+
+@end
+
+@implementation TDD_TableViewCell
+
+@synthesize imageOperation = _imageOperation;
+
+- (id <TDD_TableViewCell_ImageOperationType>)imageOperation {
+
+    return TDD_LazyPropertyWithClass((self->_imageOperation), [[self class] imageOperationClass]);
+
 }
 
 @end
