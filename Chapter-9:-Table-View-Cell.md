@@ -70,6 +70,30 @@ final class TableViewCellTestCase: XCTestCase {
 }
 
 extension TableViewCellTestCase {
+
+    func assertAlbumBeachBoys() {
+        
+        self.cell.album = self.beachBoys
+        
+        self.assertCell(self.beachBoys)
+        
+    }
+    
+    func assertAlbumBeatles() {
+        
+        self.cell.album = self.beatles
+        
+        self.assertCell(self.beatles)
+        
+    }
+    
+    func assertAlbumNil() {
+        
+        self.cell.album = nil
+        
+        self.assertCell(nil)
+        
+    }
     
     func assertCell(album: TDD_TableViewCell_AlbumType?) {
         
@@ -83,17 +107,11 @@ extension TableViewCellTestCase {
     
     func testAlbum() {
         
-        self.cell.album = self.beachBoys
+        self.assertAlbumBeachBoys()
         
-        self.assertCell(self.beachBoys)
+        self.assertAlbumBeatles()
         
-        self.cell.album = self.beatles
-        
-        self.assertCell(self.beatles)
-        
-        self.cell.album = nil
-        
-        self.assertCell(nil)
+        self.assertAlbumNil()
         
     }
     
@@ -185,4 +203,163 @@ Command-U. Test crashes. Write your implementation.
 @end
 ```
 
-Command-U. Test passes.
+Command-U. Test passes. Let's build the test-double class.
+
+`TableViewCellTestCase.swift`
+```
+var TableViewCell_ImageOperationTestDouble_Self: TableViewCell_ImageOperationTestDouble?
+
+final class TableViewCell_ImageOperationTestDouble: NSObject, TDD_TableViewCell_ImageOperationType {
+    
+    override init() {
+        
+        super.init()
+        
+        TableViewCell_ImageOperationTestDouble_Self = self
+        
+    }
+    
+    var didCancel = false
+    
+    var completionHandler: TDD_NetworkImageOperation_CompletionHandler?
+    
+    var request: NSURLRequest?
+    
+    func cancel() {
+        
+        self.didCancel = true
+        
+    }
+    
+    func startWithRequest(request: NSURLRequest, completionHandler: TDD_NetworkImageOperation_CompletionHandler) {
+        
+        self.request = request
+        
+        self.completionHandler = completionHandler
+        
+    }
+    
+}
+
+final class TableViewCellTestDouble: TDD_TableViewCell {
+    
+    override class func imageOperationClass() -> AnyClass {
+        
+        return TableViewCell_ImageOperationTestDouble.self
+        
+    }
+    
+}
+```
+
+Let's start by testing that cells are starting image operations for album objects. Let's also test that passing a `nil` album object cancels an active image operation.
+
+`TableViewCellTestCase.swift`
+```
+extension TableViewCellTestCase {
+    
+    func assertAlbumBeachBoys() {
+        
+        self.cell.album = self.beachBoys
+        
+        self.assertCell(self.beachBoys)
+        
+        self.assertOperationStart(self.beachBoys)
+        
+    }
+    
+    func assertAlbumBeatles() {
+        
+        self.cell.album = self.beatles
+        
+        self.assertCell(self.beatles)
+        
+        self.assertOperationStart(self.beatles)
+        
+    }
+    
+    func assertAlbumNil() {
+        
+        self.cell.album = nil
+        
+        self.assertCell(nil)
+        
+        self.assertOperationCancel()
+        
+    }
+    
+    func assertOperationCancel() {
+        
+        XCTAssert(TableViewCell_ImageOperationTestDouble_Self!.didCancel)
+        
+    }
+    
+    func assertOperationStart(album: TDD_TableViewCell_AlbumType) {
+        
+        XCTAssert(TableViewCell_ImageOperationTestDouble_Self!.request!.URL!.absoluteString == album.image)
+        
+        XCTAssert(TableViewCell_ImageOperationTestDouble_Self!.request!.cachePolicy == NSURLRequestCachePolicy.UseProtocolCachePolicy)
+        
+        XCTAssert(TableViewCell_ImageOperationTestDouble_Self!.request!.timeoutInterval == 60.0)
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. Let's work on making this pass.
+
+`TDD_TableViewCell.m`
+```
+@interface TDD_TableViewCell ()
+
+@property (nonatomic, strong) id <TDD_TableViewCell_ImageOperationType> imageOperation;
+
+@end
+
+@implementation TDD_TableViewCell
+
+@synthesize imageOperation = _imageOperation;
+
+- (id <TDD_TableViewCell_ImageOperationType>)imageOperation {
+    
+    return TDD_LazyPropertyWithClass((self->_imageOperation), [[self class] imageOperationClass]);
+    
+}
+
+- (void)reloadAlbum {
+    
+    [[self textLabel] setText: [[self album] artist]];
+    
+    [[self detailTextLabel] setText: [[self album] name]];
+    
+    [self reloadImage];
+    
+}
+
+- (void)reloadImage {
+    
+    if ([[self album] image]) {
+        
+        [[self imageOperation] startWithRequest: [self request] completionHandler: 0];
+        
+    } else {
+        
+        [[self imageOperation] cancel];
+        
+    }
+    
+}
+
+- (NSURLRequest *)request {
+    
+    NSURL *url = [[NSURL alloc] initWithString: [[self album] image]];
+    
+    return [[NSURLRequest alloc] initWithURL: url];
+    
+}
+
+@end
+```
+
+Command-U. Test pass.
