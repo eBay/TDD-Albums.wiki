@@ -87,11 +87,11 @@ extension TableViewCellTestCase {
         
     }
     
-    func assertCell(album: TDD_TableViewCell_AlbumType?) {
+    func assertCell(album: TDD_TableViewCell_AlbumType) {
         
-        XCTAssert(self.cell.textLabel!.text == album?.artist)
+        XCTAssert(self.cell.textLabel!.text == album.artist)
         
-        XCTAssert(self.cell.detailTextLabel!.text == album?.name)
+        XCTAssert(self.cell.detailTextLabel!.text == album.name)
         
         XCTAssert(self.cell.imageView!.image == nil)
         
@@ -391,17 +391,41 @@ Command-U. Our new test passes. An old test fails. Fetching an image from the ne
 }
 ```
 
-Command-U. Tests pass. There is one more scenario we need to test for. We want to define what happens when the album is set to `nil`. Let's define this with tests.
+Command-U. Tests pass. There is one more scenario we need to test for. We want to define what happens when an album with `nil` properties is passed to our cell. Let's define this with tests.
 
 `TableViewCellTestCase.swift`
 ```
+final class TableViewCell_BlankAlbumTestDouble: NSObject, TDD_TableViewCell_AlbumType {
+    
+    var artist: String?
+    
+    var image: String?
+    
+    var name: String?
+    
+}
+
+final class TableViewCellTestCase: XCTestCase {
+    
+    lazy var beachBoys = TableViewCell_BeachBoysAlbumTestDouble()
+    
+    lazy var beatles = TableViewCell_BeatlesAlbumTestDouble()
+    
+    lazy var blank = TableViewCell_BlankAlbumTestDouble()
+    
+    lazy var cell = TableViewCellTestDouble(style: UITableViewCellStyle.Subtitle, reuseIdentifier: nil)
+    
+    lazy var image = UIImage()
+    
+}
+
 extension TableViewCellTestCase {
     
-    func assertAlbumNil() {
+    func assertAlbumBlank() {
         
-        self.cell.album = nil
+        self.cell.album = self.blank
         
-        self.assertCell(nil)
+        self.assertCell(self.blank)
         
     }
     
@@ -411,14 +435,14 @@ extension TableViewCellTestCase {
         
         self.assertAlbumBeatles()
         
-        self.assertAlbumNil()
+        self.assertAlbumBlank()
         
     }
     
 }
 ```
 
-Command-U. Test crashes. It looks like this has to do with us creating an `NSURL` from a `nil` string. Let's fix our implementation to stop this from happening.
+Command-U. Test crashes. It looks like this comes from creating an `NSURL` with a `nil` string. Let's fix our implementation to stop this from happening.
 
 `TDD_TableViewCell.m`
 ```
@@ -445,17 +469,14 @@ Command-U. Tests pass. Suppose that our cell starts to download the image for on
 
 `TableViewCellTestCase.swift`
 ```
-extension TableViewCellTestCase {
+func assertAlbumBlank() {
     
-    func assertAlbumNil() {
-        
-        self.cell.album = nil
-        
-        self.assertCell(nil)
-        
-        XCTAssert(TableViewCell_ImageOperationTestDouble_Self!.didCancel)
-        
-    }   
+    self.cell.album = self.blank
+    
+    self.assertCell(self.blank)
+    
+    XCTAssert(TableViewCell_ImageOperationTestDouble_Self!.didCancel)
+    
 }
 ```
 
@@ -490,13 +511,13 @@ Command-U. Tests pass. A closer look at our test shows us that we might need a l
 
 `TableViewCellTestCase.swift`
 ```
-func assertAlbumNil() {
+func assertAlbumBlank() {
     
     let imageOperation = TableViewCell_ImageOperationTestDouble_Self!
     
-    self.cell.album = nil
+    self.cell.album = self.blank
     
-    self.assertCell(nil)
+    self.assertCell(self.blank)
     
     XCTAssert(imageOperation.didCancel)
     
