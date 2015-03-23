@@ -1,6 +1,6 @@
 All of our work has been at the model level. We're ready to build our first view. We will build a custom `UITableViewCell` subclass to display a `TDD_Album` instance. Create a new Objective-C library class named `TDD_TableViewCell`. Create a new Swift test case class named `TableViewCellTestCase`. We will use a protocol to define the form our albums must follow.
 
-> From the perspective of our cell, every album is read-only. We'll define a protocol for album objects to follow that makes this explicit. Try not to give your classes more power than they need.
+> From the perspective of our cell, every album is immutable. We'll define a protocol for album objects to follow that makes this explicit. Try not to give your classes more power than they need.
 
 `TDD_TableViewCell.h`
 ```
@@ -51,7 +51,7 @@ final class TableViewCell_BeatlesAlbumTestDouble: NSObject, TDD_TableViewCell_Al
 }
 ```
 
-We want the artist name to be displayed as the title of the cell. We want the album name to be displayed as the subtitle. We want the image to remain `nil` for now. Let's write a series of tests to define this behavior. Cells are frequently reused by Cocoa. We should test to prove that every cell can display a new album if it has to.
+We want the artist name to be displayed as the title of the cell. We want the album name to be displayed as the subtitle. We want the image to remain `nil` for now. Let's write a series of tests to define this behavior. Cells are frequently reused by Cocoa. We should test to prove that every cell can display a new album if it is asked to.
 
 `TableViewCellTestCase.swift`
 ```
@@ -136,7 +136,7 @@ Command-U. Test fails. Let's write an implementation.
 @end
 ```
 
-Command-U. Tests pass. Our next challenge is to test that each cell is requesting an image when we give it a valid album. Our production cell will make use of `TDD_NetworkImageOperation`. Let's make a test-double class we will use for testing. Start with a protocol.
+Command-U. Tests pass. Our next challenge is to test that our cell class is requesting an image when we give it a valid album. Our production cell will make use of `TDD_NetworkImageOperation`. Let's make a test-double class we will use for testing. Start with a protocol.
 
 `TDD_TableViewCell.h`
 ```
@@ -240,6 +240,22 @@ Let's begin by testing that cells are starting image operations for valid album 
 
 `TableViewCellTestCase.swift`
 ```
+final class TableViewCellTestCase: XCTestCase {
+    
+    lazy var beachBoys = TableViewCell_BeachBoysAlbumTestDouble()
+    
+    lazy var beatles = TableViewCell_BeatlesAlbumTestDouble()
+    
+    lazy var cell = TableViewCellTestDouble(style: UITableViewCellStyle.Subtitle, reuseIdentifier: nil)
+    
+    override func tearDown() {
+        
+        TableViewCell_ImageOperationTestDouble_Self = nil
+        
+    }
+    
+}
+
 extension TableViewCellTestCase {
     
     func assertAlbumBeachBoys() {
@@ -324,6 +340,12 @@ final class TableViewCellTestCase: XCTestCase {
     
     lazy var image = UIImage()
     
+    override func tearDown() {
+        
+        TableViewCell_ImageOperationTestDouble_Self = nil
+        
+    }
+    
 }
 
 extension TableViewCellTestCase {
@@ -345,7 +367,7 @@ extension TableViewCellTestCase {
 }
 ```
 
-Command-U. Test fails. Let's implement a completion handler.
+Command-U. Test crashes. Let's implement a completion handler.
 
 `TDD_TableViewCell.m`
 ```
@@ -407,6 +429,12 @@ final class TableViewCellTestCase: XCTestCase {
     
     lazy var image = UIImage()
     
+    override func tearDown() {
+        
+        TableViewCell_ImageOperationTestDouble_Self = nil
+        
+    }
+    
 }
 
 extension TableViewCellTestCase {
@@ -453,9 +481,7 @@ Command-U. Test crashes. It looks like this comes from creating an `NSURL` with 
 }
 ```
 
-Command-U. Tests pass. Suppose that our cell starts to download the image for one album and we set a new album before the image operation completes. We want the first album to stop downloading. Let's define that behavior.
-
-> `TDD_NetworkImageOperation` is built on top of `TDD_NetworkTask`. We already tested that this class cancels previous downloads when a new request is passed to `startWithRequest:completionHandler:`.
+Command-U. Tests pass. Suppose that our cell starts to download the image for one album and we set a new album before the image operation completes. We want the first album to stop downloading. Let's define that behavior. `TDD_NetworkImageOperation` is built on top of `TDD_NetworkTask`. We already tested that `TDD_NetworkTask` cancels previous downloads when a new request is passed to `startWithRequest:completionHandler:`. We just need to test for the case when an album with `nil` properties is passed to our cell.
 
 `TableViewCellTestCase.swift`
 ```
@@ -495,7 +521,7 @@ Command-U. Test fails. Let's work on the implementation.
 }
 ```
 
-Command-U. Tests pass. A closer look at our test shows us that we might need a little more work to prove that the operation being cancelled is the same one that was started by the previous album. Here's what the new test looks like.
+Command-U. Tests pass. A closer look at our test shows us that we might need a little more work to prove that the operation being cancelled is the same operation that was started by the previous album. Here's what the new test looks like.
 
 `TableViewCellTestCase.swift`
 ```
@@ -677,4 +703,4 @@ Command-U. Test fails. Let's write the implementation.
 }
 ```
 
-Command-U. Tests pass.
+Command-U. Tests pass. We now have a functioning cell ready to display albums. Our final step is to build our view controller and put these cells on a screen.
