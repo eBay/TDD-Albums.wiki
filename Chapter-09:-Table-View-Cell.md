@@ -523,6 +523,8 @@ Command-U. Test fails. Let's work on the implementation.
 
 Command-U. Tests pass. A closer look at our test shows us that we might need a little more work to prove that the operation being cancelled is the same operation that was started by the previous album. Here's what the new test looks like.
 
+> We've been down this road before. TDD is not very productive if we are not testing for the correct thing. Experience will be your guide. You might also consider pair-programming or submitting your work for a code-review. Another set of eyes on your tests can help you find the traps that are out there.
+
 `TableViewCellTestCase.swift`
 ```
 func assertAlbumBlank() {
@@ -634,6 +636,8 @@ Command-U. Test fails. Let's fix our implementation to prevent our instance vari
 ```
 
 Command-U. Tests pass. There's one more issue we need to deal with before this class is ready. It seems that setting an image on a cell that has not had an image displayed leads to layout problems. We have to tell the cell to lay itself out after setting the image. That should not be too difficult. Let's look at the tests.
+
+> Ideally, all your tests will be written against the production version of your application class. There are cases where it is very handy to override your production class just for testing. Try to keep the work in these subclasses to the very minimum you need to move forward. If there is a different way to gather the information you need for your tests, it will usually lead to a more durable and robust solution.
 
 `TableViewCellTestCase.swift`
 ```
