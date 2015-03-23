@@ -780,4 +780,48 @@ Command-U. Test fails. Write your implementation.
 }
 ```
 
-Command-U. Tests pass.
+Command-U. Tests pass. Let's add one more test before we finish. Let's make sure that only one model object is being created when our controller loads.
+
+`TableViewControllerTestCase.swift`
+```
+extension TableViewControllerTestCase {
+    
+    func testViewWillAppearTwice() {
+        
+        self.controller.viewWillAppear(false)
+        
+        TableViewController_ModelTestDouble_Self = nil
+        
+        self.controller.viewWillAppear(false)
+        
+        XCTAssert(TableViewController_ModelTestDouble_Self == nil)
+        
+    }
+    
+}
+```
+
+Command-U. Test fails. Let's make it pass.
+
+`TDD_TableViewController.m`
+```
+@interface TDD_TableViewController()
+
+@property (nonatomic, readonly) id <TDD_TableViewController_ModelType> model;
+
+@end
+
+@implementation TDD_TableViewController
+
+@synthesize model = _model;
+
+- (id <TDD_TableViewController_ModelType>)model {
+    
+    return TDD_LazyPropertyWithClass((self->_model), [[self class] modelClass]);
+    
+}
+
+@end
+```
+
+Command-U. Test passes.
