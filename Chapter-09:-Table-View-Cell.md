@@ -1,4 +1,6 @@
-All of our work has been at the model level. We're ready to build our first view. We will build a custom `UITableViewCell` subclass to display an `INV_Album` instance. Create a new Objective-C library class named `TDD_TableViewCell`. Create a new Swift test case class named `TableViewCellTestCase`. We will use a protocol to define the form our albums must follow.
+All of our work has been at the model level. We're ready to build our first view. We will build a custom `UITableViewCell` subclass to display a `TDD_Album` instance. Create a new Objective-C library class named `TDD_TableViewCell`. Create a new Swift test case class named `TableViewCellTestCase`. We will use a protocol to define the form our albums must follow.
+
+> From the perspective of our cell, every album is read-only. We'll define a protocol for album objects to follow that makes this explicit. Try not to give your classes more power than they need.
 
 `TDD_TableViewCell.h`
 ```
@@ -22,7 +24,7 @@ All of our work has been at the model level. We're ready to build our first view
 @end
 ```
 
-Let's create two different test-double classes that each conform to this protocol.
+Let's create two different test-double classes that conform to this protocol.
 
 `TableViewCellTestCase.swift`
 ```
@@ -47,15 +49,9 @@ final class TableViewCell_BeatlesAlbumTestDouble: NSObject, TDD_TableViewCell_Al
     let name = "Rubber Soul"
     
 }
-
-final class TableViewCellTestCase: XCTestCase {
-    
-    
-    
-}
 ```
 
-We want the artist name to be displayed as the title of the cell. We want the album name to be displayed as the subtitle. We want the image to remain `nil` for now. Let's write a series of tests to define this behavior. Table view cells are frequently reused by Cocoa. We should test to prove that every cell can display a new album if it has to.
+We want the artist name to be displayed as the title of the cell. We want the album name to be displayed as the subtitle. We want the image to remain `nil` for now. Let's write a series of tests to define this behavior. Cells are frequently reused by Cocoa. We should test to prove that every cell can display a new album if it has to.
 
 `TableViewCellTestCase.swift`
 ```
@@ -140,7 +136,7 @@ Command-U. Test fails. Let's write an implementation.
 @end
 ```
 
-Command-U. Tests pass. Our next challenge is to test that each cell is requesting an image when we give it a valid album. Our cell will make use of `TDD_NetworkImageOperation`. Let's make a test-double class we will use for testing. Start with a protocol.
+Command-U. Tests pass. Our next challenge is to test that each cell is requesting an image when we give it a valid album. Our production cell will make use of `TDD_NetworkImageOperation`. Let's make a test-double class we will use for testing. Start with a protocol.
 
 `TDD_TableViewCell.h`
 ```
@@ -240,7 +236,7 @@ final class TableViewCellTestDouble: TDD_TableViewCell {
 }
 ```
 
-Let's start by testing that cells are starting image operations for album objects.
+Let's begin by testing that cells are starting image operations for valid album objects.
 
 `TableViewCellTestCase.swift`
 ```
@@ -366,7 +362,7 @@ Command-U. Test fails. Let's implement a completion handler.
 }
 ```
 
-Command-U. Our new test passes. An old test fails. Fetching an image from the network will be an asynchronous task in our production application. We want our cell to set its image to `nil` when a new album is set and the image operation is happening. Let's work on that implementation.
+Command-U. Our new test passes. An old test fails. Fetching an image from the network will be an asynchronous task in our production application. We want our cell to set its image to `nil` when a new album is set and the image operation is starting. Let's work on that implementation.
 
 `TDD_TableViewCell.m`
 ```
@@ -458,6 +454,8 @@ Command-U. Test crashes. It looks like this comes from creating an `NSURL` with 
 ```
 
 Command-U. Tests pass. Suppose that our cell starts to download the image for one album and we set a new album before the image operation completes. We want the first album to stop downloading. Let's define that behavior.
+
+> `TDD_NetworkImageOperation` is built on top of `TDD_NetworkTask`. We already tested that this class cancels previous downloads when a new request is passed to `startWithRequest:completionHandler:`.
 
 `TableViewCellTestCase.swift`
 ```
