@@ -73,21 +73,19 @@ extension TableViewCellTestCase {
 
     func assertAlbumBeachBoys() {
         
-        self.cell.album = self.beachBoys
-        
         self.assertCell(self.beachBoys)
         
     }
     
     func assertAlbumBeatles() {
         
-        self.cell.album = self.beatles
-        
         self.assertCell(self.beatles)
         
     }
     
     func assertCell(album: TDD_TableViewCell_AlbumType) {
+        
+        self.cell.album = album
         
         XCTAssert(self.cell.textLabel!.text == album.artist)
         
@@ -250,8 +248,6 @@ extension TableViewCellTestCase {
     
     func assertAlbumBeachBoys() {
         
-        self.cell.album = self.beachBoys
-        
         self.assertCell(self.beachBoys)
         
         self.assertOperation(self.beachBoys)
@@ -259,8 +255,6 @@ extension TableViewCellTestCase {
     }
     
     func assertAlbumBeatles() {
-        
-        self.cell.album = self.beatles
         
         self.assertCell(self.beatles)
         
@@ -423,8 +417,6 @@ extension TableViewCellTestCase {
     
     func assertAlbumBlank() {
         
-        self.cell.album = self.blank
-        
         self.assertCell(self.blank)
         
     }
@@ -471,8 +463,6 @@ Command-U. Tests pass. Suppose that our cell starts to download the image for on
 ```
 func assertAlbumBlank() {
     
-    self.cell.album = self.blank
-    
     self.assertCell(self.blank)
     
     XCTAssert(TableViewCell_ImageOperationTestDouble_Self!.didCancel)
@@ -515,8 +505,6 @@ func assertAlbumBlank() {
     
     let imageOperation = TableViewCell_ImageOperationTestDouble_Self!
     
-    self.cell.album = self.blank
-    
     self.assertCell(self.blank)
     
     XCTAssert(imageOperation.didCancel)
@@ -554,8 +542,6 @@ Command-U. Tests pass. One more optimization would be to prove that passing an a
 extension TableViewCellTestCase {
     
     func assertAlbumBlankByItself() {
-        
-        self.cell.album = self.blank
         
         self.assertCell(self.blank)
         
@@ -621,6 +607,76 @@ Command-U. Test fails. Let's fix our implementation to prevent our instance vari
 }
 
 @end
+```
+
+Command-U. Tests pass. There's one more issue we need to deal with before this class is ready. It seems that setting an image on a cell that has not had an image displayed leads to layout problems. We have to tell the cell to lay itself out after setting the image. That should not be too difficult. Let's look at the tests.
+
+`TableViewCellTestCase.swift`
+```
+extension TableViewCellTestCase {
+    
+    func assertOperation(album: TDD_TableViewCell_AlbumType) {
+        
+        XCTAssert(TableViewCell_ImageOperationTestDouble_Self!.request!.URL!.absoluteString == album.image)
+        
+        XCTAssert(TableViewCell_ImageOperationTestDouble_Self!.request!.cachePolicy == NSURLRequestCachePolicy.UseProtocolCachePolicy)
+        
+        XCTAssert(TableViewCell_ImageOperationTestDouble_Self!.request!.timeoutInterval == 60.0)
+        
+        self.cell.didSetNeedsLayout = false
+        
+        TableViewCell_ImageOperationTestDouble_Self!.completionHandler!(self.image, nil)
+        
+        XCTAssert(self.cell.imageView!.image! === self.image)
+        
+        XCTAssert(self.cell.didSetNeedsLayout)
+        
+    }
+    
+}
+
+final class TableViewCellTestDouble: TDD_TableViewCell {
+    
+    var didSetNeedsLayout = false
+    
+    override func setNeedsLayout() {
+        
+        super.setNeedsLayout()
+        
+        self.didSetNeedsLayout = true
+        
+    }
+    
+}
+```
+
+Command-U. Test fails. Let's write the implementation.
+
+`TDD_TableViewCell.m`
+```
+- (void)reloadImage {
+    
+    [[self imageView] setImage: 0];
+    
+    if ([[self album] image]) {
+        
+        TDD_TableViewCell *__weak weakSelf = self;
+        
+        [[self imageOperation] startWithRequest: [self request] completionHandler: ^void (id image, NSError *error) {
+            
+            [[weakSelf imageView] setImage: image];
+            
+            [weakSelf setNeedsLayout];
+            
+        }];
+        
+    } else {
+        
+        [self setImageOperation: 0];
+        
+    }
+    
+}
 ```
 
 Command-U. Tests pass.
