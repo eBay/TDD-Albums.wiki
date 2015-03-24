@@ -183,6 +183,7 @@ Command-U. Tests pass. Let's work on the model class our controller will need to
 
 + (id <TDD_TableViewController_ModelType>)alloc;
 
+- (void)cancel;
 - (id <TDD_TableViewController_ModelType>)init;
 - (void)startWithCompletionHandler:(TDD_TableModel_CompletionHandler)completionHandler;
 
@@ -251,6 +252,14 @@ final class TableViewController_ModelTestDouble: NSObject, TDD_TableViewControll
     }
     
     var completionHandler: TDD_TableModel_CompletionHandler?
+    
+    var didCancel = false;
+    
+    func cancel() {
+        
+        self.didCancel = true
+        
+    }
     
     func startWithCompletionHandler(completionHandler: TDD_TableModel_CompletionHandler) {
         
@@ -629,6 +638,7 @@ Command-U. Test passes. Our next challenge is to prove that the number of rows w
 
 @property (nonatomic, readonly) NSArray *albums;
 
+- (void)cancel;
 - (id <TDD_TableViewController_ModelType>)init;
 - (void)startWithCompletionHandler:(TDD_TableModel_CompletionHandler)completionHandler;
 
@@ -652,6 +662,14 @@ final class TableViewController_ModelTestDouble: NSObject, TDD_TableViewControll
     lazy var albums = ([TDD_Album(), TDD_Album(), TDD_Album()] as [AnyObject])
     
     var completionHandler: TDD_TableModel_CompletionHandler?
+    
+    var didCancel = false;
+    
+    func cancel() {
+        
+        self.didCancel = true
+        
+    }
     
     func startWithCompletionHandler(completionHandler: TDD_TableModel_CompletionHandler) {
         
@@ -830,4 +848,142 @@ Command-U. Test fails. Write your implementation.
 }
 ```
 
-Command-U. Tests pass. Let's work on one more piece before we finish.
+Command-U. Tests pass. Let's work on one more piece before we finish. Our controller has some cleaning up to do before it is deallocated. Let's start with the model. We want our controller to cancel any network activity if it has been released. Let's write a test.
+
+`TableViewControllerTestCase.swift`
+```
+extension TableViewControllerTestCase {
+    
+    func testDeallocModel() {
+        
+        var controller: TableViewControllerTestDouble? = TableViewControllerTestDouble()
+        
+        controller!.viewWillAppear(false)
+        
+        controller = nil
+        
+        XCTAssert(TableViewController_ModelTestDouble_Self!.didCancel)
+        
+    }
+    
+}
+```
+
+Command-U. Test fails. Write an implementation.
+
+`TDD_TableViewController.m`
+```
+@implementation TDD_TableViewController (Object)
+
+- (void)dealloc {
+    
+    [[self model] cancel];
+    
+}
+
+@end
+```
+
+Command-U. Tests pass. Write one more test to prove that `dealloc` is not creating a model when one does not exist.
+
+`TableViewControllerTestCase`
+```
+extension TableViewControllerTestCase {
+    
+    func testDeallocModelByItself() {
+        
+        var controller: TableViewControllerTestDouble? = TableViewControllerTestDouble()
+        
+        controller = nil
+        
+        XCTAssert(TableViewController_ModelTestDouble_Self == nil)
+        
+    }
+    
+}
+```
+
+Command-U. Test fails. Let's fix our implementation.
+
+`TDD_TableViewController.m`
+```
+@implementation TDD_TableViewController
+
+- (void)setModel:(id<TDD_TableViewController_ModelType>)model {
+    
+    TDD_PropertySetter((self->_model), model, {
+        
+        [(self->_model) cancel];
+        
+    }, {
+        
+        
+        
+    });
+    
+}
+
+@end
+
+@implementation TDD_TableViewController (Object)
+
+- (void)dealloc {
+    
+    [self setModel: 0];
+    
+}
+
+@end
+```
+
+Command-U. Tests pass. Our controller is currently set as a data source of our view. The `UITableView` property for `dataSource` is marked as `assign`. We should clean up that reference before our controller is released. Let's write a test. We'll also write a test to make sure our `dealloc` is not creating a view.
+
+> Swift does not come with a way to mark an object variable as `assign` in the sense of what we are used to from Objective-C. We will need to test against the original Objective-C Cocoa classes when we really want to test against these specific kinds of variables.
+
+`TableViewControllerTestCase.swift`
+```
+extension TableViewControllerTestCase {
+    
+    func testDeallocView() {
+        
+        var controller: TDD_TableViewController? = TDD_TableViewController()
+        
+        let controllerView = (controller!.view as! UITableView)
+        
+        controller = nil
+        
+        XCTAssert(controllerView.dataSource == nil)
+        
+    }
+    
+    func testDeallocViewByItself() {
+        
+        var controller: TableViewControllerTestDouble? = TableViewControllerTestDouble()
+        
+        controller = nil
+        
+        XCTAssert(TableViewController_ViewTestDouble_Self == nil)
+        
+    }
+    
+}
+```
+
+Command-U. Test crashes. Here's the implementation.
+
+`TDD_TableViewController.m`
+```
+- (void)dealloc {
+    
+    [self setModel: 0];
+    
+    if ([self isViewLoaded]) {
+        
+        id <TDD_TableViewController_ViewType> view = [self view];
+        
+        [view setDataSource: 0];
+        
+    }
+    
+}
+```
