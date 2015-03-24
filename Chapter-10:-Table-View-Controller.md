@@ -987,3 +987,7 @@ Command-U. Test crashes. Here's the implementation.
     
 }
 ```
+
+Command-U. Tests pass. That does it. We've completed our controller. This is the final piece we need to put our application on the screen. This tutorial was originally conceived as a static library. Every step that we completed was the result of passing a test. We built a networking stack without ever connecting to our network. We built an MVC stack without ever looking at UI. When we test for the right thing, we have confidence that our application will do the right thing.
+
+It's time to finally run this application. This part does not have to be TDD. Go ahead and import the classes to a new application project. You can link the static library target. You can import the code directly. It's up to you. All you have to do is put the `TDD_TableViewController` on screen. You should see the table load with the correct albums. You should also see the correct artwork. You should be able to scroll up and down. You should see cells display correctly as they are being recycled by Cocoa. Congratulations! You've just completed a TDD iPhone application!
