@@ -1,4 +1,4 @@
-Here we go. It's time to use everything we have learned and put this table on the screen. Let's do this. Create a new Objective-C library class named `TDD_TableViewController`. Inherit from `UIViewController`. Create a new Swift test case class named `TableViewControllerTestCase`. We will need a few points for dependency-injection. Let's start with our view. Here's the protocol we need to start.
+Here we go. It's time to use everything we have learned and put these albums on the screen. Let's do this. Create a new Objective-C library class named `TDD_TableViewController`. Inherit from `UIViewController`. Create a new Swift test case class named `TableViewControllerTestCase`. We will need a few points for dependency-injection. Let's start with our view. Here's the protocol we need.
 
 `TDD_TableViewController.h`
 ```
@@ -74,10 +74,10 @@ Command-U. Test crashes. Make it pass.
 
 Command-U. Test passes. Let's build a test-double for this protocol. Unlike our previous test-double classes, this one will not inherit directly from `NSObject`.
 
-> Be careful that the instance variables you define for your test-double classes do not interfere with any variables of your parent class.
-
 `TableViewControllerTestCase.swift`
 ```
+var TableViewController_ViewTestDouble_Self: TableViewController_ViewTestDouble?
+
 final class TableViewController_ViewTestDouble: UIView, TDD_TableViewController_ViewType {
     
     weak var dataSource: AnyObject?
@@ -91,6 +91,8 @@ final class TableViewController_ViewTestDouble: UIView, TDD_TableViewController_
     convenience init(frame: CGRect, style: UITableViewStyle) {
         
         self.init(frame: frame)
+        
+        TableViewController_ViewTestDouble_Self = self
         
         self.tddFrame = frame
         
@@ -128,6 +130,12 @@ final class TableViewControllerTestCase: XCTestCase {
     var controllerView: TableViewController_ViewTestDouble {
         
         return (self.controller.view as! TableViewController_ViewTestDouble)
+        
+    }
+    
+    override func tearDown() {
+        
+        TableViewController_ViewTestDouble_Self = nil
         
     }
     
@@ -287,6 +295,8 @@ final class TableViewControllerTestCase: XCTestCase {
         
         TableViewController_ModelTestDouble_Self = nil
         
+        TableViewController_ViewTestDouble_Self = nil
+        
     }
     
 }
@@ -341,7 +351,51 @@ Command-U. Test crashes. Let's write the implementation.
 @end
 ```
 
-Command-U. Tests pass. Our next step is to test the data-source methods our controller will use to configure our view. Let's start by defining the protocol we want our cells to follow.
+Command-U. Tests pass. Before we move on, let's make sure that only one model object is being created after our controller displays.
+
+`TableViewControllerTestCase.swift`
+```
+extension TableViewControllerTestCase {
+    
+    func testViewWillAppearTwice() {
+        
+        self.controller.viewWillAppear(false)
+        
+        TableViewController_ModelTestDouble_Self = nil
+        
+        self.controller.viewWillAppear(false)
+        
+        XCTAssert(TableViewController_ModelTestDouble_Self == nil)
+        
+    }
+    
+}
+```
+
+Command-U. Test fails. Let's make it pass.
+
+`TDD_TableViewController.m`
+```
+@interface TDD_TableViewController()
+
+@property (nonatomic, strong) id <TDD_TableViewController_ModelType> model;
+
+@end
+
+@implementation TDD_TableViewController
+
+@synthesize model = _model;
+
+- (id <TDD_TableViewController_ModelType>)model {
+    
+    return TDD_LazyPropertyWithClass((self->_model), [[self class] modelClass]);
+    
+}
+
+@end
+```
+
+Command-U. Test passes. Our next step is to test the data-source methods our controller will use to configure our view. Let's start by defining the protocol we want our cells to follow.
 
 `TDD_TableViewController.h`
 ```
@@ -510,6 +564,8 @@ final class TableViewController_ViewTestDouble: UIView, TDD_TableViewController_
         
         self.init(frame: frame)
         
+        TableViewController_ViewTestDouble_Self = self
+        
         self.tddFrame = frame
         
         self.tddStyle = style
@@ -533,7 +589,7 @@ final class TableViewController_ViewTestDouble: UIView, TDD_TableViewController_
 }
 ```
 
-Let's begin with a simple test to prove that our controller is built for one section of cells.
+Let's begin with a simple test to prove that our controller is built to display only one section.
 
 `TableViewControllerTestCase.swift`
 ```
@@ -579,7 +635,7 @@ Command-U. Test passes. Our next challenge is to prove that the number of rows w
 @end
 ```
 
-Give your test-double a new instance variable.
+Give your test-double a new instance variable. The number of albums is arbitrary. Let's choose three.
 
 `TableViewControllerTestCase.swift`
 ```
@@ -680,7 +736,7 @@ Command-U. Test crashes. Write the implementation.
 @end
 ```
 
-Command-U. Tests pass. Let's try one more album. This time, we want to make sure that our controller tries to fetch a recycled cell from our view. Let's pretend that our view does not have a cell available and we still have to create a new one.
+Command-U. Tests pass. Let's try two more albums. This time, we want to make sure that our controller tries to fetch a recycled cell from our view. Let's pretend that our view does not have one available. We still have to create a new cell.
 
 `TableViewControllerTestCase.swift`
 ```
@@ -722,12 +778,6 @@ Command-U. Test fails. Let's fix the implementation. Write very simple code to m
     [tableView dequeueReusableCellWithIdentifier: @"TableViewController"];
     
     id <TDD_TableViewController_CellType> cell = [[[[self class] cellClass] alloc] initWithStyle: UITableViewCellStyleSubtitle reuseIdentifier: @"TableViewController"];
-    
-//    if (cell == 0) {
-//        
-//        cell = [[[[self class] cellClass] alloc] initWithStyle: UITableViewCellStyleSubtitle reuseIdentifier: @"TableViewController"];
-//        
-//    }
     
     [cell setAlbum: [[[self model] albums] objectAtIndex: [indexPath row]]];
     
@@ -780,48 +830,4 @@ Command-U. Test fails. Write your implementation.
 }
 ```
 
-Command-U. Tests pass. Let's add one more test before we finish. Let's make sure that only one model object is being created when our controller loads.
-
-`TableViewControllerTestCase.swift`
-```
-extension TableViewControllerTestCase {
-    
-    func testViewWillAppearTwice() {
-        
-        self.controller.viewWillAppear(false)
-        
-        TableViewController_ModelTestDouble_Self = nil
-        
-        self.controller.viewWillAppear(false)
-        
-        XCTAssert(TableViewController_ModelTestDouble_Self == nil)
-        
-    }
-    
-}
-```
-
-Command-U. Test fails. Let's make it pass.
-
-`TDD_TableViewController.m`
-```
-@interface TDD_TableViewController()
-
-@property (nonatomic, readonly) id <TDD_TableViewController_ModelType> model;
-
-@end
-
-@implementation TDD_TableViewController
-
-@synthesize model = _model;
-
-- (id <TDD_TableViewController_ModelType>)model {
-    
-    return TDD_LazyPropertyWithClass((self->_model), [[self class] modelClass]);
-    
-}
-
-@end
-```
-
-Command-U. Test passes.
+Command-U. Tests pass. Let's work on one more piece before we finish.
